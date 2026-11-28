@@ -69,3 +69,6 @@ web = [
     "instant/inaccurate",
     "getrandom/js",
 ]
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

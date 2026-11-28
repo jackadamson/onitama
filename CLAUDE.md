@@ -228,3 +228,7 @@ Tests use explicit board setups rather than random generation for reproducibilit
 **Last Updated**: January 2025
 **Rust Edition**: 2018
 **Test Coverage**: 70+ unit tests
+
+## Working Preferences
+
+- Before you answer, list what you'd need to know that I haven't told you.

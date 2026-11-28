@@ -72,3 +72,16 @@ To develop single-player without the backend, start the frontend with
 ```bash
 yarn start-local-ai
 ```
+
+## Local network play
+
+Host one machine on your wifi and have the other player open its address in a browser.
+No internet is needed once built.
+
+```bash
+./lan/build.sh          # one-off: produces onitama-lan.tar.gz
+tar xzf onitama-lan.tar.gz && ./dist/serve.sh
+```
+
+The launcher prints the LAN address (for example `http://192.168.1.20:8080`). Both players open it,
+choose Online Multiplayer, and the second player opens the invite link. Set `PORT` to change the port.
