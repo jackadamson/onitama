@@ -33,3 +33,5 @@ target
 src/onitamalib/
 lan/dist/
 onitama-lan.tar.gz
+onitama-windows.zip
+lan/win/
