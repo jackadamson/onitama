@@ -5,11 +5,12 @@ import useSingleplayer from './hooks/useSingleplayer';
 import Loading from './Loading';
 import GameBoard from './GameBoard';
 
-const getMoves = (src, card, turn) => {
+const getMoves = (src, card, turn, grid) => {
   if (!src || !card) {
     return () => false;
   }
-  const { moves } = card;
+  const isMaster = grid[src.y][src.x].endsWith('King');
+  const moves = isMaster && card.masterMoves ? card.masterMoves : card.moves;
   const strMoves =
     turn === 'Red'
       ? moves.map(({ x, y }) => `${src.x + x},${src.y + y}`)
@@ -65,7 +66,7 @@ function SinglePlayerGame() {
     return <Loading />;
   }
   const { blueCards, redCards, spare, turn, grid, canMove, winner, player, lastMove } = state;
-  const isMoveValid = getMoves(src, card, turn);
+  const isMoveValid = getMoves(src, card, turn, grid);
   return (
     <GameBoard
       src={src}

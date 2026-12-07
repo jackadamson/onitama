@@ -25,6 +25,8 @@ struct RawCard {
     set: String,
     direction: CardDirection,
     moves: Vec<[i8; 2]>,
+    #[serde(default)]
+    master_moves: Option<Vec<[i8; 2]>>,
 }
 
 #[derive(Deserialize)]
@@ -44,6 +46,7 @@ struct CardDefinition {
     set: CardSet,
     direction: CardDirection,
     moves: Vec<Point>,
+    master_moves: Option<Vec<Point>>,
 }
 
 struct Registry {
@@ -64,6 +67,28 @@ fn is_valid_display_name(name: &str, max_len: usize) -> bool {
         && name.chars().count() <= max_len
         && name.trim() == name
         && !name.chars().any(|c| c.is_control())
+}
+
+fn parse_moves(card_name: &str, label: &str, raw_moves: Vec<[i8; 2]>) -> Result<Vec<Point>, String> {
+    if raw_moves.is_empty() || raw_moves.len() > MAX_MOVES_PER_CARD {
+        return Err(format!(
+            "Card '{}' needs between 1 and {} {}",
+            card_name, MAX_MOVES_PER_CARD, label
+        ));
+    }
+    let mut seen_moves = HashSet::new();
+    let mut moves = Vec::with_capacity(raw_moves.len());
+    for [x, y] in raw_moves {
+        let in_range = x.abs() <= MAX_MOVE_OFFSET && y.abs() <= MAX_MOVE_OFFSET;
+        if !in_range || (x == 0 && y == 0) {
+            return Err(format!("Card '{}' has an invalid move ({}, {})", card_name, x, y));
+        }
+        if !seen_moves.insert((x, y)) {
+            return Err(format!("Card '{}' repeats move ({}, {})", card_name, x, y));
+        }
+        moves.push(Point { x, y });
+    }
+    Ok(moves)
 }
 
 impl Registry {
@@ -94,7 +119,13 @@ impl Registry {
         let mut cards: Vec<CardDefinition> = Vec::new();
         let mut seen_names = HashSet::new();
         for (index, raw_card) in raw.cards.into_iter().enumerate() {
-            let RawCard { name, set: set_id, direction, moves: raw_moves } = raw_card;
+            let RawCard {
+                name,
+                set: set_id,
+                direction,
+                moves: raw_moves,
+                master_moves: raw_master_moves,
+            } = raw_card;
             if !is_valid_display_name(&name, MAX_CARD_NAME_LEN) {
                 return Err(format!("Card #{} has an invalid name '{}'", index + 1, name));
             }
@@ -105,27 +136,18 @@ impl Registry {
                 .iter()
                 .position(|set| set.id == set_id)
                 .ok_or_else(|| format!("Card '{}' uses unknown set '{}'", name, set_id))?;
-            if raw_moves.is_empty() || raw_moves.len() > MAX_MOVES_PER_CARD {
-                return Err(format!("Card '{}' needs between 1 and {} moves", name, MAX_MOVES_PER_CARD));
-            }
-            let mut seen_moves = HashSet::new();
-            let mut moves = Vec::with_capacity(raw_moves.len());
-            for [x, y] in raw_moves {
-                let in_range = x.abs() <= MAX_MOVE_OFFSET && y.abs() <= MAX_MOVE_OFFSET;
-                if !in_range || (x == 0 && y == 0) {
-                    return Err(format!("Card '{}' has an invalid move ({}, {})", name, x, y));
-                }
-                if !seen_moves.insert((x, y)) {
-                    return Err(format!("Card '{}' repeats move ({}, {})", name, x, y));
-                }
-                moves.push(Point { x, y });
-            }
+            let moves = parse_moves(&name, "moves", raw_moves)?;
+            let master_moves = match raw_master_moves {
+                Some(raw) => Some(parse_moves(&name, "master moves", raw)?),
+                None => None,
+            };
             sets[set_index].cards.push(Card(index as u32));
             cards.push(CardDefinition {
                 name,
                 set: CardSet(set_index as u32),
                 direction,
                 moves,
+                master_moves,
             });
         }
         if cards.len() < 5 {
@@ -168,6 +190,16 @@ impl Card {
     }
     pub fn moves(&self) -> Vec<Point> {
         self.definition().moves.clone()
+    }
+    pub fn master_moves(&self) -> Option<Vec<Point>> {
+        self.definition().master_moves.clone()
+    }
+    pub fn moves_for(&self, is_master: bool) -> Vec<Point> {
+        let definition = self.definition();
+        match (&definition.master_moves, is_master) {
+            (Some(master_moves), true) => master_moves.clone(),
+            _ => definition.moves.clone(),
+        }
     }
     pub fn direction(&self) -> CardDirection {
         self.definition().direction

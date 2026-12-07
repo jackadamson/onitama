@@ -5,9 +5,10 @@ impl Board {
     pub fn legal_moves(&self) -> Vec<Move> {
         let mut moves = vec![];
         let pieces = self.player_pieces();
+        let king = *self.player_king();
         for card in self.player_hand() {
             for src in self.player_pieces().iter().filter_map(|p| *p) {
-                for offset in card.moves() {
+                for offset in card.moves_for(src == king) {
                     let offset = match self.turn {
                         Player::Red => offset,
                         Player::Blue => -offset,
@@ -47,10 +48,11 @@ impl Board {
         cards.shuffle(rng);
         let mut player_pieces = self.player_pieces();
         player_pieces.shuffle(rng);
+        let king = *self.player_king();
         for card in cards {
-            let mut moves = card.moves();
-            moves.shuffle(rng);
             for src in player_pieces.iter().filter_map(|p| *p) {
+                let mut moves = card.moves_for(src == king);
+                moves.shuffle(rng);
                 for offset in moves.iter() {
                     let offset = match self.turn {
                         Player::Red => *offset,

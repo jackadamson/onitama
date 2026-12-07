@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { makeStyles, Paper, Typography } from '@material-ui/core';
+import { Box, makeStyles, Paper, Typography } from '@material-ui/core';
 import clsx from 'clsx';
 import GameMove from './GameMoves';
 
@@ -49,6 +49,7 @@ function GameCard({
   selected,
   enabled,
   moves,
+  masterMoves,
   spare,
   canMove,
   discard,
@@ -60,7 +61,7 @@ function GameCard({
     if (enabled && !canMove) {
       discard(name);
     } else if (enabled) {
-      setCard({ card: name, moves, direction });
+      setCard({ card: name, moves, masterMoves, direction });
     }
   };
   return (
@@ -76,7 +77,20 @@ function GameCard({
       onClick={handler}
     >
       <Typography variant="subtitle1">{name}</Typography>
-      <GameMove moves={moves} direction={direction} inverted={inverted} />
+      {masterMoves ? (
+        <Box display="flex" justifyContent="space-evenly" width="100%">
+          <Box display="flex" flexDirection="column" alignItems="center">
+            <GameMove moves={masterMoves} direction={direction} inverted={inverted} cellSize={11} />
+            <Typography variant="caption">Master</Typography>
+          </Box>
+          <Box display="flex" flexDirection="column" alignItems="center">
+            <GameMove moves={moves} direction={direction} inverted={inverted} cellSize={11} />
+            <Typography variant="caption">Student</Typography>
+          </Box>
+        </Box>
+      ) : (
+        <GameMove moves={moves} direction={direction} inverted={inverted} />
+      )}
       {!canMove && enabled && (
         <Typography className={classes.error} variant="caption">
           Discard
@@ -87,6 +101,7 @@ function GameCard({
   );
 }
 GameCard.defaultProps = {
+  masterMoves: null,
   enabled: false,
   selected: false,
   spare: false,
@@ -107,6 +122,12 @@ GameCard.propTypes = {
       y: PropTypes.number.isRequired,
     }),
   ).isRequired,
+  masterMoves: PropTypes.arrayOf(
+    PropTypes.shape({
+      x: PropTypes.number.isRequired,
+      y: PropTypes.number.isRequired,
+    }),
+  ),
   spare: PropTypes.bool,
   canMove: PropTypes.bool,
   discard: PropTypes.func,

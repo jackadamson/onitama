@@ -8,13 +8,13 @@ const useStyles = makeStyles((theme) => ({
   origin: {
     backgroundColor: theme.palette.primary.light,
   },
-  moveCell: {
-    width: '16px',
-    height: '16px',
+  moveCell: ({ cellSize }) => ({
+    width: `${cellSize}px`,
+    height: `${cellSize}px`,
     borderStyle: 'solid',
     borderWidth: '1px',
     borderColor: theme.palette.grey['600'],
-  },
+  }),
   directionBalanced: {
     backgroundColor: theme.palette.direction.balanced,
   },
@@ -34,8 +34,8 @@ const useStyles = makeStyles((theme) => ({
   }),
 }));
 
-function GameMoves({ moves, inverted, direction }) {
-  const classes = useStyles({ inverted });
+function GameMoves({ moves, inverted, direction, cellSize }) {
+  const classes = useStyles({ inverted, cellSize });
   const moveSet = new Set(moves.map(({ x, y }) => `${x},${y}`));
   const indexes = [-2, -1, 0, 1, 2];
   return (
@@ -63,7 +63,11 @@ function GameMoves({ moves, inverted, direction }) {
     </Box>
   );
 }
+GameMoves.defaultProps = {
+  cellSize: 16,
+};
 GameMoves.propTypes = {
+  cellSize: PropTypes.number,
   inverted: PropTypes.bool.isRequired,
   moves: PropTypes.arrayOf(
     PropTypes.shape({

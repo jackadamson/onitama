@@ -72,7 +72,7 @@ impl Board {
             Player::Red => raw_delta,
             Player::Blue => -raw_delta,
         };
-        let moves = card.moves();
+        let moves = card.moves_for(*player_king == src);
         if !moves.contains(&delta) {
             log::info!("Attempted {:?} with card {:?}", &delta, &card);
             return Err("Move not valid for card".to_string());
@@ -186,9 +186,10 @@ impl Board {
     }
     pub fn can_move(&self) -> bool {
         let player_pieces = self.player_pieces();
+        let king = *self.player_king();
         for src in player_pieces.iter().filter_map(|src| *src) {
             for card in self.player_hand() {
-                for raw_delta in card.moves() {
+                for raw_delta in card.moves_for(src == king) {
                     let delta = match self.turn {
                         Player::Red => raw_delta,
                         Player::Blue => -raw_delta,

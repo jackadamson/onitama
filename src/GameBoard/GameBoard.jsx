@@ -88,6 +88,7 @@ function GameBoard({
               spare
               inverted={redOriented}
               moves={spare.moves}
+              masterMoves={spare.masterMoves}
               enabled={false}
               setCard={setCard}
               name={spare.card}
@@ -146,6 +147,7 @@ function GameBoard({
               spare
               inverted={!redOriented}
               moves={spare.moves}
+              masterMoves={spare.masterMoves}
               enabled={false}
               setCard={setCard}
               name={spare.card}

@@ -181,16 +181,20 @@ pub enum GameView {
 pub struct CardDescription {
     pub card: Card,
     pub moves: Vec<Point>,
+    #[serde(rename = "masterMoves")]
+    pub master_moves: Option<Vec<Point>>,
     pub direction: CardDirection,
 }
 
 impl From<Card> for CardDescription {
     fn from(card: Card) -> Self {
         let moves = card.moves();
+        let master_moves = card.master_moves();
         let direction = card.direction();
         CardDescription {
             card,
             moves,
+            master_moves,
             direction,
         }
     }

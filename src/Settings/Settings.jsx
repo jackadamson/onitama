@@ -91,6 +91,7 @@ function Settings() {
                       <Box mx={1} key={card.card}>
                         <GameCard
                           moves={card.moves}
+                          masterMoves={card.masterMoves}
                           name={card.card}
                           setCard={() => {}}
                           direction={card.direction}

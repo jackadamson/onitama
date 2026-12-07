@@ -49,10 +49,10 @@
   .thumb i.on { background: var(--cell-on); }
   .thumb i.center { background: var(--center); }
   .tag { font-size: 12px; color: var(--muted); }
-  #board { display: grid; gap: 4px; width: min(100%, 360px); margin: 8px 0; }
-  #board button { aspect-ratio: 1; padding: 0; border-radius: 8px; background: var(--cell); border: 1px solid var(--line); }
-  #board button.on { background: var(--cell-on); border-color: var(--cell-on); }
-  #board .center { aspect-ratio: 1; border-radius: 8px; background: var(--center); display: grid; place-items: center;
+  .board { display: grid; gap: 4px; width: min(100%, 360px); margin: 8px 0; }
+  .board button { aspect-ratio: 1; padding: 0; border-radius: 8px; background: var(--cell); border: 1px solid var(--line); }
+  .board button.on { background: var(--cell-on); border-color: var(--cell-on); }
+  .board .center { aspect-ratio: 1; border-radius: 8px; background: var(--center); display: grid; place-items: center;
     color: var(--bg); font-size: 12px; }
   .errors { color: var(--danger); font-size: 13px; margin: 6px 0; }
   .errors div::before { content: "\2022  "; }
@@ -125,6 +125,13 @@ function validate() {
     c.moves.forEach(([x, y]) => {
       if (Math.abs(x) > MAX_OFFSET || Math.abs(y) > MAX_OFFSET || (x === 0 && y === 0)) add(i, `Move (${x}, ${y}) is not allowed.`);
     });
+    if (c.masterMoves) {
+      if (c.masterMoves.length === 0) add(i, 'Select at least one Master move, or turn off separate Master moves.');
+      if (c.masterMoves.length > MAX_MOVES) add(i, `At most ${MAX_MOVES} Master moves.`);
+      c.masterMoves.forEach(([x, y]) => {
+        if (Math.abs(x) > MAX_OFFSET || Math.abs(y) > MAX_OFFSET || (x === 0 && y === 0)) add(i, `Master move (${x}, ${y}) is not allowed.`);
+      });
+    }
   });
   return { perCard, global };
 }
@@ -183,10 +190,12 @@ function renderCards() {
     head.append(add); box.append(head);
     state.cards.forEach((card, i) => {
       if (card.set !== set.id || (q && !card.name.toLowerCase().includes(q))) return;
+      const thumbs = card.masterMoves ? [thumb(card.masterMoves), thumb(card.moves)] : [thumb(card.moves)];
+      const detail = card.masterMoves ? `Master ${card.masterMoves.length} / Student ${card.moves.length} moves` : `${card.moves.length} moves`;
       const row = el('div', { className: `card${i === state.selected ? ' selected' : ''}${perCard.has(i) ? ' bad' : ''}` }, [
-        thumb(card.moves),
+        el('div', { style: 'display:flex;gap:4px' }, thumbs),
         el('div', {}, [el('div', { className: 'name', textContent: card.name || '(unnamed)' }),
-          el('div', { className: 'tag', textContent: `${card.moves.length} moves · ${card.direction}` })]),
+          el('div', { className: 'tag', textContent: `${detail} · ${card.direction}` })]),
       ]);
       row.onclick = () => { state.selected = i; renderAll(); };
       box.append(row);
@@ -208,35 +217,47 @@ function renderEditor() {
   const dirSel = el('select', {}, DIRECTIONS.map((d) => el('option', { value: d, textContent: d, selected: d === card.direction })));
   dirSel.onchange = () => { card.direction = dirSel.value; markDirty(); };
 
-  const outside = card.moves.some(([x, y]) => Math.abs(x) > 2 || Math.abs(y) > 2);
+  const allMoves = card.moves.concat(card.masterMoves || []);
+  const outside = allMoves.some(([x, y]) => Math.abs(x) > 2 || Math.abs(y) > 2);
   const wide = state.wide || outside;
   const size = wide ? 9 : 5; const half = (size - 1) / 2;
-  const on = new Set(card.moves.map(([x, y]) => `${x},${y}`));
-  const board = el('div', { id: 'board' });
-  board.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
-  for (let dy = -half; dy <= half; dy++) for (let dx = -half; dx <= half; dx++) {
-    if (dx === 0 && dy === 0) { board.append(el('div', { className: 'center', textContent: 'you' })); continue; }
-    const b = el('button', { className: on.has(`${dx},${dy}`) ? 'on' : '', title: `(${dx}, ${dy})`, type: 'button' });
-    b.onclick = () => {
-      const key = `${dx},${dy}`;
-      card.moves = on.has(key) ? card.moves.filter(([x, y]) => `${x},${y}` !== key) : card.moves.concat([[dx, dy]]);
-      markDirty();
-    };
-    board.append(b);
-  }
+  const makeBoard = (getMoves, setMoves) => {
+    const current = getMoves();
+    const on = new Set(current.map(([x, y]) => `${x},${y}`));
+    const board = el('div', { className: 'board' });
+    board.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+    for (let dy = -half; dy <= half; dy++) for (let dx = -half; dx <= half; dx++) {
+      if (dx === 0 && dy === 0) { board.append(el('div', { className: 'center', textContent: 'you' })); continue; }
+      const b = el('button', { className: on.has(`${dx},${dy}`) ? 'on' : '', title: `(${dx}, ${dy})`, type: 'button' });
+      b.onclick = () => {
+        const key = `${dx},${dy}`;
+        setMoves(on.has(key) ? current.filter(([x, y]) => `${x},${y}` !== key) : current.concat([[dx, dy]]));
+        markDirty();
+      };
+      board.append(b);
+    }
+    return board;
+  };
+  const board = makeBoard(() => card.moves, (m) => { card.moves = m; });
+  const masterBoard = card.masterMoves ? makeBoard(() => card.masterMoves, (m) => { card.masterMoves = m; }) : null;
   const wideToggle = el('input', { type: 'checkbox', checked: wide, disabled: outside });
   wideToggle.onchange = () => { state.wide = wideToggle.checked; renderEditor(); };
+  const splitToggle = el('input', { type: 'checkbox', checked: !!card.masterMoves });
+  splitToggle.onchange = () => {
+    card.masterMoves = splitToggle.checked ? card.moves.map((m) => [...m]) : null;
+    markDirty();
+  };
 
   const mirror = el('button', { textContent: 'Mirror copy', title: 'New card with left and right swapped' });
   mirror.onclick = () => {
     const flip = { Left: 'Right', Right: 'Left', Balanced: 'Balanced' };
-    state.cards.splice(i + 1, 0, { name: uniqueName(`${card.name} Mirror`), set: card.set, direction: flip[card.direction], moves: card.moves.map(([x, y]) => [-x, y]) });
+    state.cards.splice(i + 1, 0, { name: uniqueName(`${card.name} Mirror`), set: card.set, direction: flip[card.direction], moves: card.moves.map(([x, y]) => [-x, y]), masterMoves: card.masterMoves ? card.masterMoves.map(([x, y]) => [-x, y]) : null });
     state.selected = i + 1; markDirty();
   };
   const dup = el('button', { textContent: 'Duplicate' });
-  dup.onclick = () => { state.cards.splice(i + 1, 0, { ...card, name: uniqueName(`${card.name} Copy`), moves: card.moves.map((m) => [...m]) }); state.selected = i + 1; markDirty(); };
+  dup.onclick = () => { state.cards.splice(i + 1, 0, { ...card, name: uniqueName(`${card.name} Copy`), moves: card.moves.map((m) => [...m]), masterMoves: card.masterMoves ? card.masterMoves.map((m) => [...m]) : null }); state.selected = i + 1; markDirty(); };
   const clear = el('button', { textContent: 'Clear moves' });
-  clear.onclick = () => { card.moves = []; markDirty(); };
+  clear.onclick = () => { card.moves = []; if (card.masterMoves) card.masterMoves = []; markDirty(); };
   const swapWith = (j) => { [state.cards[i], state.cards[j]] = [state.cards[j], state.cards[i]]; state.selected = j; markDirty(); };
   const prevIdx = () => { for (let j = i - 1; j >= 0; j--) if (state.cards[j].set === card.set) return j; return -1; };
   const nextIdx = () => { for (let j = i + 1; j < state.cards.length; j++) if (state.cards[j].set === card.set) return j; return -1; };
@@ -254,9 +275,11 @@ function renderEditor() {
     el('label', { textContent: 'Name' }), name,
     el('label', { textContent: 'Set' }), setSel,
     el('label', { textContent: 'Stamp side (Left / Right / Balanced)' }), dirSel,
-    el('label', { textContent: 'Moves: click tiles the card allows' }),
+    el('label', { textContent: card.masterMoves ? 'Student moves (pawns): click tiles the card allows' : 'Moves: click tiles the card allows' }),
     el('div', { className: 'help', textContent: 'The centre is the piece being moved. Up is forward from the Red (bottom) player’s view; Blue’s moves are flipped automatically.' }),
+    ...(masterBoard ? [el('label', { textContent: 'Master moves (the king)' }), masterBoard, el('label', { textContent: 'Student moves (pawns)' })] : []),
     board,
+    el('label', {}, [splitToggle, ' Master (king) moves differently from Students']),
     el('label', {}, [wideToggle, ' Show wider range (±4)']),
     errors,
     el('div', { className: 'actions' }, [mirror, dup, clear, up, down, del]),
@@ -284,7 +307,7 @@ function renderStatus() {
 function renderAll() { renderSets(); renderCards(); renderEditor(); renderStatus(); }
 
 function addCard(setId) {
-  state.cards.push({ name: uniqueName('New Card'), set: setId, direction: 'Balanced', moves: [] });
+  state.cards.push({ name: uniqueName('New Card'), set: setId, direction: 'Balanced', moves: [], masterMoves: null });
   state.selected = state.cards.length - 1; markDirty();
 }
 
@@ -302,14 +325,14 @@ function loadText(text, fileName) {
   try { data = JSON.parse(text); } catch (e) { alert(`That file is not valid JSON: ${e.message}`); return false; }
   if (!data || !Array.isArray(data.sets) || !Array.isArray(data.cards)) { alert('That file does not look like an Onitama cards.json (needs "sets" and "cards").'); return false; }
   state.sets = data.sets.map((s) => ({ id: String(s.id), name: String(s.name) }));
-  state.cards = data.cards.map((c) => ({ name: String(c.name), set: String(c.set), direction: DIRECTIONS.includes(c.direction) ? c.direction : 'Balanced', moves: (c.moves || []).map(([x, y]) => [Number(x), Number(y)]) }));
+  state.cards = data.cards.map((c) => ({ name: String(c.name), set: String(c.set), direction: DIRECTIONS.includes(c.direction) ? c.direction : 'Balanced', moves: (c.moves || []).map(([x, y]) => [Number(x), Number(y)]), masterMoves: Array.isArray(c.master_moves) ? c.master_moves.map(([x, y]) => [Number(x), Number(y)]) : null }));
   state.selected = state.cards.length ? 0 : null; state.dirty = false; state.loaded = true; state.fileName = fileName;
   renderAll(); return true;
 }
 
 function serialize() {
   const line = (o) => '  ' + JSON.stringify(o);
-  return `{"sets":[\n${state.sets.map(line).join(',\n')}\n],\n"cards":[\n${state.cards.map((c) => line({ name: c.name, set: c.set, direction: c.direction, moves: c.moves })).join(',\n')}\n]}\n`;
+  return `{"sets":[\n${state.sets.map(line).join(',\n')}\n],\n"cards":[\n${state.cards.map((c) => line(c.masterMoves ? { name: c.name, set: c.set, direction: c.direction, moves: c.moves, master_moves: c.masterMoves } : { name: c.name, set: c.set, direction: c.direction, moves: c.moves })).join(',\n')}\n]}\n`;
 }
 
 $('open').onclick = async () => {

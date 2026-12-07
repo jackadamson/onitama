@@ -8,5 +8,6 @@ export const PointPropType = PropTypes.shape({
 export const CardPropType = PropTypes.shape({
   card: PropTypes.string.isRequired,
   moves: PropTypes.arrayOf(PointPropType).isRequired,
+  masterMoves: PropTypes.arrayOf(PointPropType),
   direction: PropTypes.string.isRequired,
 });
