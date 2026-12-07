@@ -10,6 +10,7 @@ import GameHand from './GameHand';
 import GameTurn from './GameTurn';
 import { CardPropType, PointPropType } from './props';
 import GameScore from './GameScore';
+import RoomCodeDialog from '../RoomCodeDialog';
 
 function GameBoard({
   src,
@@ -35,9 +36,11 @@ function GameBoard({
   undo,
   score,
   stale,
+  roomCode,
 }) {
   const theme = useTheme();
   const [minimizedGameOver, setMinimizedGameOver] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   useEffect(() => {
     if (!winner) {
       setMinimizedGameOver(false);
@@ -59,6 +62,12 @@ function GameBoard({
             Home
           </Button>
         </Box>
+        {roomCode && (
+          <Box position="absolute" top="0" right="0">
+            <Button onClick={() => setShareOpen(true)}>Share Code</Button>
+            <RoomCodeDialog code={roomCode} open={shareOpen} onClose={() => setShareOpen(false)} />
+          </Box>
+        )}
         <GameOver
           reset={reset}
           winner={winner}
@@ -79,6 +88,8 @@ function GameBoard({
               spare
               inverted={redOriented}
               moves={spare.moves}
+              masterMoves={spare.masterMoves}
+              opponentMasterMoves={spare.opponentMasterMoves}
               enabled={false}
               setCard={setCard}
               name={spare.card}
@@ -110,6 +121,7 @@ function GameBoard({
               lastMove={lastMove}
               dstMoveRankings={dstMoveRankings || {}}
               redOriented={redOriented}
+              card={card}
             />
             <GameHand
               setCard={setCard}
@@ -137,6 +149,8 @@ function GameBoard({
               spare
               inverted={!redOriented}
               moves={spare.moves}
+              masterMoves={spare.masterMoves}
+              opponentMasterMoves={spare.opponentMasterMoves}
               enabled={false}
               setCard={setCard}
               name={spare.card}
@@ -187,6 +201,7 @@ GameBoard.defaultProps = {
   undo: null,
   score: null,
   stale: true,
+  roomCode: null,
 };
 GameBoard.propTypes = {
   src: PointPropType,
@@ -215,6 +230,7 @@ GameBoard.propTypes = {
   undo: PropTypes.func,
   score: PropTypes.number,
   stale: PropTypes.bool,
+  roomCode: PropTypes.string,
 };
 
 export default GameBoard;

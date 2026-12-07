@@ -122,12 +122,17 @@ cargo clippy --fix --lib --allow-dirty
 
 ## Common Tasks
 
-### Adding a New Card
-1. Add variant to `Card` enum (`models.rs:89-137`)
-2. Implement moves in `card.moves()` (`cards.rs:4-236`)
-3. Implement direction in `card.direction()` (`cards.rs:237-286`)
-4. Add to index mapping (`cards.rs:287-389`)
-5. Add to appropriate CardSet (`cards.rs:391-446`)
+### Adding a New Card or Set
+Cards and sets are data, not code: edit `onitamalib/cards.json` (or use `public/card-editor.html`).
+- `sets`: `{id, name}` entries; `id` is what Settings stores, so don't rename it.
+- `cards`: `{name, set, direction, moves, master_moves?, opponent_master_moves?}`; `moves` are `[x, y]` offsets, `y` negative is forward.
+  `moves` apply to Students (pawns); if `master_moves` is present the Master (king) uses those instead
+  (an empty list means the Master cannot use the card). `opponent_master_moves` lets the card holder move the
+  OPPONENT's Master by those offsets (holder's perspective): it cannot land on its owner's pieces, it can capture
+  the holder's pieces, capturing the holder's Master or reaching the holder's temple wins for the Master's owner.
+- Validation lives in `onitamalib/src/cards.rs` (`Registry::parse`). The server loads `./cards.json` at startup
+  (or `CARDS_FILE`), serves it at `/cards.json`, and browsers load it before starting the game library
+  (`src/gameLib.js`). Tests use the built-in copy, with the original card names as test-only constants.
 
 ### Adding Tests
 - Model tests → `onitamalib/src/tests/test_models.rs`
@@ -228,3 +233,7 @@ Tests use explicit board setups rather than random generation for reproducibilit
 **Last Updated**: January 2025
 **Rust Edition**: 2018
 **Test Coverage**: 70+ unit tests
+
+## Working Preferences
+
+- Before you answer, list what you'd need to know that I haven't told you.

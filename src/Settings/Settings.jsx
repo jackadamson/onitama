@@ -17,7 +17,7 @@ import DisabledIcon from '@material-ui/icons/VisibilityOff';
 
 import { Link } from 'react-router-dom';
 import Marquee from 'react-fast-marquee';
-import { listCardSets } from '../onitamalib';
+import { listCardSets } from '../gameLib';
 import GameCard from '../GameBoard/GameCard';
 
 const useStyles = makeStyles((theme) => ({
@@ -91,6 +91,8 @@ function Settings() {
                       <Box mx={1} key={card.card}>
                         <GameCard
                           moves={card.moves}
+                          masterMoves={card.masterMoves}
+                          opponentMasterMoves={card.opponentMasterMoves}
                           name={card.card}
                           setCard={() => {}}
                           direction={card.direction}

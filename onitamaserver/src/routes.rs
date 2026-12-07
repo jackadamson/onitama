@@ -1,14 +1,11 @@
-use std::str::FromStr;
-
 use crate::rooms::{OnitamaServer, RoomWs};
-use crate::utils::{get_identifier, get_useragent, get_ip};
+use crate::utils::{get_client_token, get_identifier, get_useragent, get_ip};
 use actix::prelude::*;
 use actix_web::{error, web, Error, HttpRequest, HttpResponse};
 use actix_web_actors::ws;
 use futures::StreamExt;
 use onitamalib::GameEvent;
 use serde_cbor::de;
-use uuid::Uuid;
 
 pub async fn join_room(
     req: HttpRequest,
@@ -19,13 +16,10 @@ pub async fn join_room(
     let key = path.to_string();
     let server: Addr<OnitamaServer> = data.server_addr.clone();
     let id = get_identifier(&req);
-    let key = match Uuid::from_str(&key) {
-        Ok(key) => key,
-        Err(_) => {
-            return Err(error::ErrorBadRequest("Invalid UUID"));
-        }
-    };
-    let actor = RoomWs::new(server, Some(key), id);
+    if key.len() != 4 || !key.chars().all(|c| c.is_ascii_digit()) {
+        return Err(error::ErrorBadRequest("Invalid room code"));
+    }
+    let actor = RoomWs::new(server, Some(key), id, get_client_token(&req));
     let resp = ws::start(actor, &req, stream);
     resp
 }
@@ -37,9 +31,17 @@ pub async fn create_room(
 ) -> Result<HttpResponse, Error> {
     let id = get_identifier(&req);
     let server: Addr<OnitamaServer> = data.server_addr.clone();
-    let actor = RoomWs::new(server, None, id);
+    let actor = RoomWs::new(server, None, id, get_client_token(&req));
     let resp = ws::start(actor, &req, stream);
     resp
+}
+
+pub struct CardsJson(pub String);
+
+pub async fn cards_file(cards: web::Data<CardsJson>) -> HttpResponse {
+    HttpResponse::Ok()
+        .content_type("application/json")
+        .body(cards.0.clone())
 }
 
 pub struct ServerData {

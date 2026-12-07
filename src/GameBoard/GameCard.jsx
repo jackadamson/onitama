@@ -1,6 +1,6 @@
 import React from 'react';
 import PropTypes from 'prop-types';
-import { makeStyles, Paper, Typography } from '@material-ui/core';
+import { Box, makeStyles, Paper, Typography } from '@material-ui/core';
 import clsx from 'clsx';
 import GameMove from './GameMoves';
 
@@ -49,6 +49,8 @@ function GameCard({
   selected,
   enabled,
   moves,
+  masterMoves,
+  opponentMasterMoves,
   spare,
   canMove,
   discard,
@@ -56,11 +58,21 @@ function GameCard({
   showPlayed,
 }) {
   const classes = useStyles({ enabled, spare, inverted });
+  const options = [];
+  if (masterMoves && masterMoves.length > 0) {
+    options.push({ label: 'Master', moves: masterMoves });
+  }
+  if (moves.length > 0 && (masterMoves || opponentMasterMoves)) {
+    options.push({ label: 'Student', moves });
+  }
+  if (opponentMasterMoves) {
+    options.push({ label: 'Their Master', moves: opponentMasterMoves, opponent: true });
+  }
   const handler = () => {
     if (enabled && !canMove) {
       discard(name);
     } else if (enabled) {
-      setCard({ card: name, moves, direction });
+      setCard({ card: name, moves, masterMoves, opponentMasterMoves, direction });
     }
   };
   return (
@@ -76,7 +88,24 @@ function GameCard({
       onClick={handler}
     >
       <Typography variant="subtitle1">{name}</Typography>
-      <GameMove moves={moves} direction={direction} inverted={inverted} />
+      {options.length > 1 ? (
+        <Box display="flex" justifyContent="space-evenly" width="100%">
+          {options.map(({ label, moves: optionMoves, opponent }) => (
+            <Box display="flex" flexDirection="column" alignItems="center" key={label}>
+              <GameMove
+                moves={optionMoves}
+                direction={direction}
+                inverted={inverted}
+                cellSize={options.length > 2 ? 8 : 11}
+                opponent={opponent}
+              />
+              <Typography variant="caption">{label}</Typography>
+            </Box>
+          ))}
+        </Box>
+      ) : (
+        <GameMove moves={moves} direction={direction} inverted={inverted} />
+      )}
       {!canMove && enabled && (
         <Typography className={classes.error} variant="caption">
           Discard
@@ -87,6 +116,8 @@ function GameCard({
   );
 }
 GameCard.defaultProps = {
+  masterMoves: null,
+  opponentMasterMoves: null,
   enabled: false,
   selected: false,
   spare: false,
@@ -107,6 +138,18 @@ GameCard.propTypes = {
       y: PropTypes.number.isRequired,
     }),
   ).isRequired,
+  masterMoves: PropTypes.arrayOf(
+    PropTypes.shape({
+      x: PropTypes.number.isRequired,
+      y: PropTypes.number.isRequired,
+    }),
+  ),
+  opponentMasterMoves: PropTypes.arrayOf(
+    PropTypes.shape({
+      x: PropTypes.number.isRequired,
+      y: PropTypes.number.isRequired,
+    }),
+  ),
   spare: PropTypes.bool,
   canMove: PropTypes.bool,
   discard: PropTypes.func,

@@ -1,0 +1,15 @@
+HOW TO ADD OR EDIT CARDS
+
+1. Double-click edit-cards.bat. The card editor opens in your browser (works offline).
+2. Click "Open cards.json..." and choose the cards.json in this folder.
+3. Click a card to edit it, or "+ Card" under a set to add one. Click the tiles the card allows.
+   Use "+ Add set" for a new set. Use "Mirror copy" to make the left/right twin of a card.
+   Tick "Master (king) moves differently from Students" for cards with separate Master and Student
+   diagrams. Leave the Master grid empty if the Master cannot use the card.
+   Tick "You may move the opponent's Master" for cards that move the opponent's Master. The grid shows where
+   their Master can go, seen from the player holding the card.
+4. Click Save and save over cards.json in this folder.
+5. Close start.bat and run it again. Reload the game on both phones.
+
+No rebuild is needed. If cards.json has a mistake, start.bat shows what is wrong and does not start.
+Both players must be using the same running server, so they always get the same cards.

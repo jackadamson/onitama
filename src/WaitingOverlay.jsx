@@ -1,4 +1,4 @@
-import React, { useCallback, useRef } from 'react';
+import React from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
 import {
@@ -9,7 +9,6 @@ import {
   DialogContent,
   DialogTitle,
   makeStyles,
-  TextField,
   Typography,
 } from '@material-ui/core';
 
@@ -26,9 +25,6 @@ const useStyles = makeStyles((theme) => ({
     flexDirection: 'column',
     alignItems: 'center',
   },
-  invite: {
-    fontSize: '12px',
-  },
 }));
 const titleFromStatus = {
   Waiting: 'Waiting for Opponent',
@@ -38,7 +34,6 @@ const titleFromStatus = {
 };
 function WaitingOverlay({ state: { connection, roomId, error }, reconnect }) {
   const classes = useStyles();
-  const ref = useRef();
   const title = titleFromStatus[connection] || connection;
   const isWaiting = connection === 'Waiting';
   const isConnecting = connection === 'Connecting';
@@ -47,37 +42,20 @@ function WaitingOverlay({ state: { connection, roomId, error }, reconnect }) {
   const isErrored = connection === 'Errored';
   const open = isWaiting || isConnecting || isDisconnected || isOpponentDisconnected || isErrored;
   const showReconnect = isDisconnected || isErrored;
-  const copyLink = useCallback(() => {
-    ref.current.select();
-    ref.current.setSelectionRange(0, 9999);
-    document.execCommand('copy');
-  }, []);
   return (
     <Dialog open={open} classes={{ paper: classes.dialog }} transitionDuration={0}>
       <DialogTitle>{title}</DialogTitle>
       <DialogContent className={classes.content}>
         {!isConnecting && !showReconnect && roomId && (
-          <>
-            <Box minWidth="280px">
-              <Typography variant="subtitle1">Invite Link</Typography>
-              <Box display="flex" flexDirection="row">
-                <TextField
-                  inputRef={ref}
-                  className={classes.invite}
-                  value={`${window.location.origin}/#/r/${roomId}`}
-                  spellCheck={false}
-                  variant="outlined"
-                />
-                <Box m={0.5} />
-                <Button variant="contained" color="primary" size="small" onClick={copyLink}>
-                  Copy
-                </Button>
-              </Box>
-            </Box>
-            <Box pt={2}>
-              <Typography variant="h5">or</Typography>
-            </Box>
-          </>
+          <Box minWidth="280px">
+            <Typography variant="subtitle1">Room Code</Typography>
+            <Typography variant="h2" align="center" style={{ letterSpacing: '0.2em' }}>
+              {roomId}
+            </Typography>
+            <Typography variant="body2" align="center">
+              Your friend taps Join Room and enters this code.
+            </Typography>
+          </Box>
         )}
         {error && <Typography variant="body1">{error}</Typography>}
       </DialogContent>

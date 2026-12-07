@@ -39,3 +39,18 @@ pub fn get_ip(req: &HttpRequest) -> String {
         Some(ip) => ip.to_string(),
     };
 }
+
+pub fn get_client_token(req: &HttpRequest) -> Option<String> {
+    let token = req
+        .query_string()
+        .split('&')
+        .find_map(|pair| pair.strip_prefix("client="))?;
+    let valid = !token.is_empty()
+        && token.len() <= 64
+        && token.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
+    if valid {
+        Some(token.to_string())
+    } else {
+        None
+    }
+}

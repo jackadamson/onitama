@@ -31,3 +31,9 @@ yarn-error.log*
 target
 # Cargo.lock
 src/onitamalib/
+lan/dist/
+onitama-lan.tar.gz
+onitama-windows.zip
+lan/win/
+release/
+onitama-source.zip

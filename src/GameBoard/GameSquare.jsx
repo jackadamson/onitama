@@ -71,12 +71,18 @@ function Star() {
   );
 }
 
-function GameSquare({ tile, x, y, src, setSrc, turn, move, isValid, lastMove, ranking }) {
+function GameSquare({ tile, x, y, src, setSrc, turn, move, isValid, lastMove, ranking, card }) {
   const classes = useStyles();
   const player = tilePlayer[tile];
   const activePlayer = turn === player;
   const selected = x === src?.x && y === src?.y;
-  const selectable = !selected && Boolean(activePlayer || src);
+  const controllable =
+    Boolean(turn) &&
+    tile.endsWith('King') &&
+    !activePlayer &&
+    Boolean(card?.opponentMasterMoves) &&
+    (!src || selected || !isValid);
+  const selectable = !selected && Boolean(activePlayer || src || controllable);
   const lastSrc = x === lastMove?.src?.x && y === lastMove?.src?.y;
   const lastDst = x === lastMove?.dst?.x && y === lastMove?.dst?.y;
   const moved = lastSrc || lastDst;
@@ -98,7 +104,7 @@ function GameSquare({ tile, x, y, src, setSrc, turn, move, isValid, lastMove, ra
         [classes.lastMove]: moved && !isValid,
       })}
       onClick={() => {
-        if (activePlayer) {
+        if (activePlayer || controllable) {
           setSrc({ x, y });
         } else {
           move({ x, y });
@@ -112,6 +118,7 @@ function GameSquare({ tile, x, y, src, setSrc, turn, move, isValid, lastMove, ra
   );
 }
 GameSquare.defaultProps = {
+  card: null,
   src: null,
   turn: null,
   lastMove: null,
@@ -133,6 +140,9 @@ GameSquare.propTypes = {
     src: PointPropType.isRequired,
   }),
   ranking: PropTypes.number.isRequired,
+  card: PropTypes.shape({
+    opponentMasterMoves: PropTypes.arrayOf(PointPropType),
+  }),
 };
 
 export default GameSquare;

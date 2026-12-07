@@ -1,4 +1,4 @@
-const onitamaLib = import('./onitamalib');
+const onitamaLib = import('./gameLib');
 
 onmessage = async (e) => {
   const { rankMoves } = await onitamaLib;

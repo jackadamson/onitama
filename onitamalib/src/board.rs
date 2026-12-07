@@ -58,6 +58,9 @@ impl Board {
         if !self.player_hand().contains(&card) {
             return Err("Card not in hand".to_string());
         }
+        if src == *opponent_king {
+            return self.try_move_opponent_master(card, dst);
+        }
         if !player_pieces.contains(&Some(src)) {
             return Err("No piece at src".to_string());
         }
@@ -72,7 +75,7 @@ impl Board {
             Player::Red => raw_delta,
             Player::Blue => -raw_delta,
         };
-        let moves = card.moves();
+        let moves = card.moves_for(*player_king == src);
         if !moves.contains(&delta) {
             log::info!("Attempted {:?} with card {:?}", &delta, &card);
             return Err("Move not valid for card".to_string());
@@ -136,6 +139,70 @@ impl Board {
             Ok(GameState::Playing { board })
         }
     }
+    fn try_move_opponent_master(&self, card: Card, dst: Point) -> Result<GameState, String> {
+        let turn = self.turn;
+        let src = *self.opponent_king();
+        if dst.out_of_bounds() {
+            return Err("Destination is out of bounds".to_string());
+        }
+        if self.opponent_pieces().contains(&Some(dst)) {
+            return Err("Destination occupied by the controlled player's own piece".to_string());
+        }
+        let raw_delta = dst - src;
+        let delta = match turn {
+            Player::Red => raw_delta,
+            Player::Blue => -raw_delta,
+        };
+        let allowed = card
+            .opponent_master_moves()
+            .map_or(false, |moves| moves.contains(&delta));
+        if !allowed {
+            return Err("Move not valid for card".to_string());
+        }
+        let captured_player_king = dst == *self.player_king();
+        let owners_goal = match turn {
+            Player::Red => Point { x: 2, y: 4 },
+            Player::Blue => Point { x: 2, y: 0 },
+        };
+        let player_pawns = self.player_pawns().map(|pawn| match pawn {
+            Some(pawn) if pawn == dst => None,
+            other => other,
+        });
+        let player_hand: [Card; 2] = self.player_hand().map(|c| match c == card {
+            true => self.spare_card,
+            false => c,
+        });
+        let board = match turn {
+            Player::Red => Board {
+                blue_king: dst,
+                blue_pawns: self.blue_pawns,
+                blue_hand: self.blue_hand,
+                red_king: self.red_king,
+                red_pawns: player_pawns,
+                red_hand: player_hand,
+                spare_card: card,
+                turn: Player::Blue,
+            },
+            Player::Blue => Board {
+                blue_king: self.blue_king,
+                blue_pawns: player_pawns,
+                blue_hand: player_hand,
+                red_king: dst,
+                red_pawns: self.red_pawns,
+                red_hand: self.red_hand,
+                spare_card: card,
+                turn: Player::Red,
+            },
+        };
+        if captured_player_king || dst == owners_goal {
+            Ok(GameState::Finished {
+                winner: turn.invert(),
+                board,
+            })
+        } else {
+            Ok(GameState::Playing { board })
+        }
+    }
     fn new_from_cards(cards: Vec<Card>) -> Board {
         let mut cards = cards.into_iter();
         let pawn_xs: [i8; 4] = [0, 1, 3, 4];
@@ -186,9 +253,10 @@ impl Board {
     }
     pub fn can_move(&self) -> bool {
         let player_pieces = self.player_pieces();
+        let king = *self.player_king();
         for src in player_pieces.iter().filter_map(|src| *src) {
             for card in self.player_hand() {
-                for raw_delta in card.moves() {
+                for raw_delta in card.moves_for(src == king) {
                     let delta = match self.turn {
                         Player::Red => raw_delta,
                         Player::Blue => -raw_delta,
@@ -197,6 +265,20 @@ impl Board {
                     if dst.in_bounds() && !player_pieces.contains(&Some(dst)) {
                         return true;
                     }
+                }
+            }
+        }
+        let opponent_pieces = self.opponent_pieces();
+        let opponent_king = *self.opponent_king();
+        for card in self.player_hand() {
+            for raw_delta in card.opponent_master_moves().unwrap_or_default() {
+                let delta = match self.turn {
+                    Player::Red => raw_delta,
+                    Player::Blue => -raw_delta,
+                };
+                let dst = delta + opponent_king;
+                if dst.in_bounds() && !opponent_pieces.contains(&Some(dst)) {
+                    return true;
                 }
             }
         }

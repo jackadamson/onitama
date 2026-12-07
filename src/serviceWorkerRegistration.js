@@ -22,6 +22,9 @@ const isLocalhost = Boolean(
 );
 
 export function registerValidSW(swUrl, config) {
+  if (!('serviceWorker' in navigator)) {
+    return Promise.resolve(undefined);
+  }
   return navigator.serviceWorker
     .register(swUrl)
     .then((registration) => {

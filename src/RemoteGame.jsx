@@ -7,11 +7,19 @@ import GameBoard from './GameBoard';
 import useMultiplayer from './hooks/useMultiplayer';
 import WaitingOverlay from './WaitingOverlay';
 
-const getMoves = (src, card, turn) => {
+const getMoves = (src, card, turn, grid) => {
   if (!src || !card) {
     return () => false;
   }
-  const { moves } = card;
+  const tile = grid[src.y][src.x];
+  const controllingOpponent = !tile.startsWith(turn);
+  const isMaster = tile.endsWith('King');
+  let { moves } = card;
+  if (controllingOpponent) {
+    moves = card.opponentMasterMoves || [];
+  } else if (isMaster && card.masterMoves) {
+    moves = card.masterMoves;
+  }
   const strMoves =
     turn === 'Red'
       ? moves.map(({ x, y }) => `${src.x + x},${src.y + y}`)
@@ -69,7 +77,7 @@ function RemoteGame({ isAi }) {
   // Host always creates game
   const { blueCards, redCards, spare, turn, grid, canMove, winner, player, lastMove, connection } =
     state;
-  const isMoveValid = getMoves(src, card, turn);
+  const isMoveValid = getMoves(src, card, turn, grid);
   return (
     <>
       <WaitingOverlay state={state} reconnect={reconnect} />
@@ -92,6 +100,7 @@ function RemoteGame({ isAi }) {
         discard={discard}
         lastMove={lastMove}
         connectionStatus={connection}
+        roomCode={isAi ? null : state.roomId}
       />
     </>
   );

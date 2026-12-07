@@ -86,78 +86,11 @@ pub enum CardDirection {
     Balanced,
 }
 
-#[derive(Eq, PartialEq, Copy, Clone, IntoEnumIterator, Debug, Serialize, Deserialize)]
-pub enum Card {
-    // Base game
-    Tiger,
-    Dragon,
-    Frog,
-    Rabbit,
-    Crab,
-    Elephant,
-    Goose,
-    Rooster,
-    Monkey,
-    Mantis,
-    Horse,
-    Ox,
-    Crane,
-    Boar,
-    Eel,
-    Cobra,
-    // Sensei's Path
-    Fox,
-    Dog,
-    Giraffe,
-    Panda,
-    Bear,
-    Kirin,
-    SeaSnake,
-    Viper,
-    Phoenix,
-    Mouse,
-    Rat,
-    Turtle,
-    Tanuki,
-    Iguana,
-    Sable,
-    Otter,
-    // Promotional Cards
-    Goat,
-    Sheep,
-    Lobster,
-    Steer,
-    Hornet,
-    Centipede,
-    Cat,
-    Serow,
-    Nessie,
-    Butterfly,
-    Moth,
-}
+#[derive(Eq, PartialEq, Copy, Clone, Hash)]
+pub struct Card(pub(crate) u32);
 
-impl fmt::Display for Card {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?}", self)
-    }
-}
-
-#[derive(Eq, PartialEq, Copy, Clone, Hash, IntoEnumIterator, Debug, Serialize, Deserialize)]
-pub enum CardSet {
-    Base,
-    SenseiPath,
-    PromotionalPack,
-}
-
-impl fmt::Display for CardSet {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            CardSet::Base => write!(f, "Base Game"),
-            CardSet::SenseiPath => write!(f, "Sensei's Path"),
-            CardSet::PromotionalPack => write!(f, "Promotional Cards"),
-        }
-    }
-}
+#[derive(Eq, PartialEq, Copy, Clone, Hash)]
+pub struct CardSet(pub(crate) u32);
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct CardSetDescription {
@@ -248,16 +181,24 @@ pub enum GameView {
 pub struct CardDescription {
     pub card: Card,
     pub moves: Vec<Point>,
+    #[serde(rename = "masterMoves")]
+    pub master_moves: Option<Vec<Point>>,
+    #[serde(rename = "opponentMasterMoves")]
+    pub opponent_master_moves: Option<Vec<Point>>,
     pub direction: CardDirection,
 }
 
 impl From<Card> for CardDescription {
     fn from(card: Card) -> Self {
         let moves = card.moves();
+        let master_moves = card.master_moves();
+        let opponent_master_moves = card.opponent_master_moves();
         let direction = card.direction();
         CardDescription {
             card,
             moves,
+            master_moves,
+            opponent_master_moves,
             direction,
         }
     }
