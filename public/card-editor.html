@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Onitama Card Editor</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #d8d4c8;
+    --accent: #1f6f5c; --accent-ink: #ffffff; --danger: #b3261e;
+    --cell: #ece8dc; --cell-on: #1f6f5c; --center: #3a3a40;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181a; --panel: #212326; --ink: #ececec; --muted: #9a9aa0; --line: #383a3f;
+      --accent: #3fb59a; --accent-ink: #0b1a16; --danger: #f2897f;
+      --cell: #2e3034; --cell-on: #3fb59a; --center: #d8d8dc;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px;
+    background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
+  header h1 { font-size: 18px; margin: 0 12px 0 0; }
+  #status { color: var(--muted); font-size: 13px; flex: 1 1 200px; }
+  button { font: inherit; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.danger { color: var(--danger); }
+  button:disabled { opacity: .45; cursor: default; }
+  main { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; padding: 16px; max-width: 1100px; margin: 0 auto; }
+  @media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 8px; }
+  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .row input[type=text] { flex: 1; min-width: 0; }
+  input[type=text], select { font: inherit; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--ink); }
+  .setid { color: var(--muted); font-size: 12px; }
+  .setheader { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 4px; font-weight: 600; }
+  .card { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 8px; cursor: pointer;
+    border: 1px solid transparent; }
+  .card:hover { border-color: var(--line); }
+  .card.selected { border-color: var(--accent); background: var(--bg); }
+  .card.bad .name::after { content: " \26A0"; color: var(--danger); }
+  .thumb { display: grid; gap: 1px; flex: none; }
+  .thumb i { background: var(--cell); }
+  .thumb i.on { background: var(--cell-on); }
+  .thumb i.center { background: var(--center); }
+  .tag { font-size: 12px; color: var(--muted); }
+  #board { display: grid; gap: 4px; width: min(100%, 360px); margin: 8px 0; }
+  #board button { aspect-ratio: 1; padding: 0; border-radius: 8px; background: var(--cell); border: 1px solid var(--line); }
+  #board button.on { background: var(--cell-on); border-color: var(--cell-on); }
+  #board .center { aspect-ratio: 1; border-radius: 8px; background: var(--center); display: grid; place-items: center;
+    color: var(--bg); font-size: 12px; }
+  .errors { color: var(--danger); font-size: 13px; margin: 6px 0; }
+  .errors div::before { content: "\2022  "; }
+  .help { color: var(--muted); font-size: 13px; margin: 4px 0 8px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 3px; }
+  #cards { max-height: 60vh; overflow-y: auto; }
+  #editor { position: sticky; top: 64px; align-self: start; }
+  @media (max-width: 760px) { #editor { position: static; } }
+  #empty { color: var(--muted); padding: 24px 8px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Onitama Card Editor</h1>
+  <button id="open">Open cards.json…</button>
+  <button id="save" class="primary" disabled>Save</button>
+  <span id="status">Nothing loaded.</span>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Sets</h2>
+      <div id="sets"></div>
+      <button id="addSet">+ Add set</button>
+    </section>
+    <section style="margin-top:16px">
+      <h2>Cards</h2>
+      <input type="text" id="filter" placeholder="Search cards" style="width:100%">
+      <div id="cards"></div>
+    </section>
+  </div>
+  <section id="editor"><div id="empty">Open a cards.json file, or select a card.</div></section>
+</main>
+<input type="file" id="picker" accept=".json,application/json" hidden>
+<script>
+'use strict';
+const MAX_OFFSET = 4, MAX_MOVES = 24, MAX_CARD_NAME = 24, MAX_SET_NAME = 40, MIN_CARDS = 5;
+const DIRECTIONS = ['Balanced', 'Left', 'Right'];
+const state = { sets: [], cards: [], selected: null, fileHandle: null, fileName: '', dirty: false, wide: false, loaded: false };
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, children = []) => {
+  const node = Object.assign(document.createElement(tag), props);
+  for (const child of [].concat(children)) node.append(child);
+  return node;
+};
+
+function markDirty() { state.dirty = true; renderAll(); }
+
+function validate() {
+  const perCard = new Map(); const global = [];
+  const add = (i, msg) => perCard.set(i, (perCard.get(i) || []).concat(msg));
+  const names = new Map();
+  const setIds = new Set(state.sets.map((s) => s.id));
+  if (state.sets.length === 0) global.push('Add at least one set.');
+  state.sets.forEach((s) => {
+    if (!s.name.trim() || s.name.length > MAX_SET_NAME) global.push(`Set "${s.id}" needs a name of 1-${MAX_SET_NAME} characters.`);
+  });
+  if (state.cards.length < MIN_CARDS) global.push(`The game needs at least ${MIN_CARDS} cards in total.`);
+  state.cards.forEach((c, i) => {
+    const name = c.name;
+    if (!name || name.trim() !== name || name.length > MAX_CARD_NAME) add(i, `Name must be 1-${MAX_CARD_NAME} characters, with no leading or trailing spaces.`);
+    const key = name.toLowerCase();
+    if (names.has(key)) { add(i, 'Another card already has this name.'); add(names.get(key), 'Another card already has this name.'); }
+    else names.set(key, i);
+    if (!setIds.has(c.set)) add(i, 'Pick a set.');
+    if (c.moves.length === 0) add(i, 'Select at least one move.');
+    if (c.moves.length > MAX_MOVES) add(i, `At most ${MAX_MOVES} moves.`);
+    c.moves.forEach(([x, y]) => {
+      if (Math.abs(x) > MAX_OFFSET || Math.abs(y) > MAX_OFFSET || (x === 0 && y === 0)) add(i, `Move (${x}, ${y}) is not allowed.`);
+    });
+  });
+  return { perCard, global };
+}
+
+function thumb(moves, size = 5) {
+  const half = (size - 1) / 2;
+  const on = new Set(moves.map(([x, y]) => `${x},${y}`));
+  const grid = el('div', { className: 'thumb' });
+  grid.style.gridTemplateColumns = `repeat(${size}, 7px)`;
+  grid.style.gridAutoRows = '7px';
+  for (let dy = -half; dy <= half; dy++) for (let dx = -half; dx <= half; dx++) {
+    const cls = dx === 0 && dy === 0 ? 'center' : on.has(`${dx},${dy}`) ? 'on' : '';
+    grid.append(el('i', { className: cls }));
+  }
+  return grid;
+}
+
+function slugId(name) {
+  const base = name.split(/[^A-Za-z0-9]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('') || 'Set';
+  let id = base.slice(0, 32); let n = 2;
+  while (state.sets.some((s) => s.id === id)) id = `${base.slice(0, 28)}${n++}`;
+  return id;
+}
+
+function uniqueName(base) {
+  const taken = new Set(state.cards.map((c) => c.name.toLowerCase()));
+  let name = base.slice(0, MAX_CARD_NAME); let n = 2;
+  while (taken.has(name.toLowerCase())) name = `${base.slice(0, MAX_CARD_NAME - 3)} ${n++}`;
+  return name;
+}
+
+function renderSets() {
+  const box = $('sets'); box.replaceChildren();
+  state.sets.forEach((set, i) => {
+    const count = state.cards.filter((c) => c.set === set.id).length;
+    const input = el('input', { type: 'text', value: set.name, maxLength: MAX_SET_NAME });
+    input.oninput = () => { set.name = input.value; state.dirty = true; renderStatus(); renderCards(); };
+    const up = el('button', { textContent: '↑', title: 'Move up', disabled: i === 0 });
+    up.onclick = () => { [state.sets[i - 1], state.sets[i]] = [state.sets[i], state.sets[i - 1]]; markDirty(); };
+    const down = el('button', { textContent: '↓', title: 'Move down', disabled: i === state.sets.length - 1 });
+    down.onclick = () => { [state.sets[i + 1], state.sets[i]] = [state.sets[i], state.sets[i + 1]]; markDirty(); };
+    const del = el('button', { textContent: '✕', title: count ? 'Move or delete its cards first' : 'Delete set', className: 'danger', disabled: count > 0 });
+    del.onclick = () => { state.sets.splice(i, 1); markDirty(); };
+    box.append(el('div', { className: 'row' }, [input, el('span', { className: 'setid', textContent: `${count}` }), up, down, del]));
+  });
+}
+
+function renderCards() {
+  const box = $('cards'); box.replaceChildren();
+  const q = $('filter').value.trim().toLowerCase();
+  const { perCard } = validate();
+  state.sets.forEach((set) => {
+    const head = el('div', { className: 'setheader' }, [el('span', { textContent: set.name })]);
+    const add = el('button', { textContent: '+ Card' });
+    add.onclick = () => addCard(set.id);
+    head.append(add); box.append(head);
+    state.cards.forEach((card, i) => {
+      if (card.set !== set.id || (q && !card.name.toLowerCase().includes(q))) return;
+      const row = el('div', { className: `card${i === state.selected ? ' selected' : ''}${perCard.has(i) ? ' bad' : ''}` }, [
+        thumb(card.moves),
+        el('div', {}, [el('div', { className: 'name', textContent: card.name || '(unnamed)' }),
+          el('div', { className: 'tag', textContent: `${card.moves.length} moves · ${card.direction}` })]),
+      ]);
+      row.onclick = () => { state.selected = i; renderAll(); };
+      box.append(row);
+    });
+  });
+}
+
+function renderEditor() {
+  const ed = $('editor'); ed.replaceChildren();
+  const card = state.cards[state.selected];
+  if (!card) { ed.append(el('div', { id: 'empty', textContent: state.loaded ? 'Select a card, or add one with "+ Card".' : 'Open a cards.json file, or select a card.' })); return; }
+  const i = state.selected;
+  const { perCard, global } = validate();
+
+  const name = el('input', { type: 'text', value: card.name, maxLength: MAX_CARD_NAME });
+  name.oninput = () => { card.name = name.value; state.dirty = true; renderStatus(); renderCards(); renderErrors(); };
+  const setSel = el('select', {}, state.sets.map((s) => el('option', { value: s.id, textContent: s.name, selected: s.id === card.set })));
+  setSel.onchange = () => { card.set = setSel.value; markDirty(); };
+  const dirSel = el('select', {}, DIRECTIONS.map((d) => el('option', { value: d, textContent: d, selected: d === card.direction })));
+  dirSel.onchange = () => { card.direction = dirSel.value; markDirty(); };
+
+  const outside = card.moves.some(([x, y]) => Math.abs(x) > 2 || Math.abs(y) > 2);
+  const wide = state.wide || outside;
+  const size = wide ? 9 : 5; const half = (size - 1) / 2;
+  const on = new Set(card.moves.map(([x, y]) => `${x},${y}`));
+  const board = el('div', { id: 'board' });
+  board.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+  for (let dy = -half; dy <= half; dy++) for (let dx = -half; dx <= half; dx++) {
+    if (dx === 0 && dy === 0) { board.append(el('div', { className: 'center', textContent: 'you' })); continue; }
+    const b = el('button', { className: on.has(`${dx},${dy}`) ? 'on' : '', title: `(${dx}, ${dy})`, type: 'button' });
+    b.onclick = () => {
+      const key = `${dx},${dy}`;
+      card.moves = on.has(key) ? card.moves.filter(([x, y]) => `${x},${y}` !== key) : card.moves.concat([[dx, dy]]);
+      markDirty();
+    };
+    board.append(b);
+  }
+  const wideToggle = el('input', { type: 'checkbox', checked: wide, disabled: outside });
+  wideToggle.onchange = () => { state.wide = wideToggle.checked; renderEditor(); };
+
+  const mirror = el('button', { textContent: 'Mirror copy', title: 'New card with left and right swapped' });
+  mirror.onclick = () => {
+    const flip = { Left: 'Right', Right: 'Left', Balanced: 'Balanced' };
+    state.cards.splice(i + 1, 0, { name: uniqueName(`${card.name} Mirror`), set: card.set, direction: flip[card.direction], moves: card.moves.map(([x, y]) => [-x, y]) });
+    state.selected = i + 1; markDirty();
+  };
+  const dup = el('button', { textContent: 'Duplicate' });
+  dup.onclick = () => { state.cards.splice(i + 1, 0, { ...card, name: uniqueName(`${card.name} Copy`), moves: card.moves.map((m) => [...m]) }); state.selected = i + 1; markDirty(); };
+  const clear = el('button', { textContent: 'Clear moves' });
+  clear.onclick = () => { card.moves = []; markDirty(); };
+  const swapWith = (j) => { [state.cards[i], state.cards[j]] = [state.cards[j], state.cards[i]]; state.selected = j; markDirty(); };
+  const prevIdx = () => { for (let j = i - 1; j >= 0; j--) if (state.cards[j].set === card.set) return j; return -1; };
+  const nextIdx = () => { for (let j = i + 1; j < state.cards.length; j++) if (state.cards[j].set === card.set) return j; return -1; };
+  const up = el('button', { textContent: '↑ Earlier in set', disabled: prevIdx() < 0 }); up.onclick = () => swapWith(prevIdx());
+  const down = el('button', { textContent: '↓ Later in set', disabled: nextIdx() < 0 }); down.onclick = () => swapWith(nextIdx());
+  const del = el('button', { textContent: 'Delete card', className: 'danger' });
+  del.onclick = () => {
+    if (!confirm(`Delete "${card.name}"?`)) return;
+    state.cards.splice(i, 1); state.selected = state.cards.length ? Math.min(i, state.cards.length - 1) : null; markDirty();
+  };
+
+  const errors = el('div', { className: 'errors', id: 'errors' });
+  ed.append(
+    el('h2', { textContent: 'Edit card' }),
+    el('label', { textContent: 'Name' }), name,
+    el('label', { textContent: 'Set' }), setSel,
+    el('label', { textContent: 'Stamp side (Left / Right / Balanced)' }), dirSel,
+    el('label', { textContent: 'Moves: click tiles the card allows' }),
+    el('div', { className: 'help', textContent: 'The centre is the piece being moved. Up is forward from the Red (bottom) player’s view; Blue’s moves are flipped automatically.' }),
+    board,
+    el('label', {}, [wideToggle, ' Show wider range (±4)']),
+    errors,
+    el('div', { className: 'actions' }, [mirror, dup, clear, up, down, del]),
+  );
+  renderErrors();
+}
+
+function renderErrors() {
+  const box = $('errors'); if (!box) return;
+  const { perCard, global } = validate();
+  box.replaceChildren(...(perCard.get(state.selected) || []).map((m) => el('div', { textContent: m })));
+}
+
+function renderStatus() {
+  const { perCard, global } = validate();
+  const problems = perCard.size + global.length;
+  const parts = [];
+  parts.push(state.loaded ? `${state.fileName || 'cards.json'}: ${state.cards.length} cards, ${state.sets.length} sets` : 'Nothing loaded.');
+  if (state.dirty) parts.push('unsaved changes');
+  if (problems) parts.push(global.concat([...perCard.values()].flat()).slice(0, 1)[0] + (problems > 1 ? ` (+${problems - 1} more)` : ''));
+  $('status').textContent = parts.join(' · ');
+  $('save').disabled = !state.loaded || problems > 0;
+}
+
+function renderAll() { renderSets(); renderCards(); renderEditor(); renderStatus(); }
+
+function addCard(setId) {
+  state.cards.push({ name: uniqueName('New Card'), set: setId, direction: 'Balanced', moves: [] });
+  state.selected = state.cards.length - 1; markDirty();
+}
+
+$('addSet').onclick = () => {
+  if (!state.loaded) return;
+  const name = prompt('Name of the new set (for example: Way of the Wind)');
+  if (!name || !name.trim()) return;
+  state.sets.push({ id: slugId(name.trim()), name: name.trim().slice(0, MAX_SET_NAME) });
+  markDirty();
+};
+$('filter').oninput = renderCards;
+
+function loadText(text, fileName) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { alert(`That file is not valid JSON: ${e.message}`); return false; }
+  if (!data || !Array.isArray(data.sets) || !Array.isArray(data.cards)) { alert('That file does not look like an Onitama cards.json (needs "sets" and "cards").'); return false; }
+  state.sets = data.sets.map((s) => ({ id: String(s.id), name: String(s.name) }));
+  state.cards = data.cards.map((c) => ({ name: String(c.name), set: String(c.set), direction: DIRECTIONS.includes(c.direction) ? c.direction : 'Balanced', moves: (c.moves || []).map(([x, y]) => [Number(x), Number(y)]) }));
+  state.selected = state.cards.length ? 0 : null; state.dirty = false; state.loaded = true; state.fileName = fileName;
+  renderAll(); return true;
+}
+
+function serialize() {
+  const line = (o) => '  ' + JSON.stringify(o);
+  return `{"sets":[\n${state.sets.map(line).join(',\n')}\n],\n"cards":[\n${state.cards.map((c) => line({ name: c.name, set: c.set, direction: c.direction, moves: c.moves })).join(',\n')}\n]}\n`;
+}
+
+$('open').onclick = async () => {
+  if (state.dirty && !confirm('Discard unsaved changes?')) return;
+  if (window.showOpenFilePicker) {
+    try {
+      const [handle] = await showOpenFilePicker({ types: [{ description: 'Onitama cards', accept: { 'application/json': ['.json'] } }] });
+      const file = await handle.getFile();
+      if (loadText(await file.text(), file.name)) state.fileHandle = handle;
+    } catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+  } else $('picker').click();
+};
+$('picker').onchange = async () => {
+  const file = $('picker').files[0]; if (!file) return;
+  state.fileHandle = null; loadText(await file.text(), file.name); $('picker').value = '';
+};
+
+function download(text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = el('a', { href: url, download: 'cards.json' }); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+$('save').onclick = async () => {
+  const text = serialize();
+  try {
+    if (!state.fileHandle && window.showSaveFilePicker) {
+      state.fileHandle = await showSaveFilePicker({ suggestedName: 'cards.json', types: [{ description: 'Onitama cards', accept: { 'application/json': ['.json'] } }] });
+    }
+    if (state.fileHandle) {
+      const w = await state.fileHandle.createWritable(); await w.write(text); await w.close();
+      state.fileName = state.fileHandle.name;
+    } else download(text);
+    state.dirty = false; renderStatus();
+  } catch (e) { if (e.name !== 'AbortError') alert(`Could not save: ${e.message}`); }
+};
+
+window.addEventListener('beforeunload', (e) => { if (state.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+if (location.protocol.startsWith('http')) {
+  fetch(new URL('cards.json', location.href), { cache: 'no-store' })
+    .then((r) => (r.ok ? r.text() : Promise.reject()))
+    .then((text) => loadText(text, 'cards.json (from server)'))
+    .catch(() => {});
+}
+renderAll();
+</script>
+</body>
+</html>

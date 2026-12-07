@@ -122,12 +122,13 @@ cargo clippy --fix --lib --allow-dirty
 
 ## Common Tasks
 
-### Adding a New Card
-1. Add variant to `Card` enum (`models.rs:89-137`)
-2. Implement moves in `card.moves()` (`cards.rs:4-236`)
-3. Implement direction in `card.direction()` (`cards.rs:237-286`)
-4. Add to index mapping (`cards.rs:287-389`)
-5. Add to appropriate CardSet (`cards.rs:391-446`)
+### Adding a New Card or Set
+Cards and sets are data, not code: edit `onitamalib/cards.json` (or use `public/card-editor.html`).
+- `sets`: `{id, name}` entries; `id` is what Settings stores, so don't rename it.
+- `cards`: `{name, set, direction, moves}`; `moves` are `[x, y]` offsets, `y` negative is forward.
+- Validation lives in `onitamalib/src/cards.rs` (`Registry::parse`). The server loads `./cards.json` at startup
+  (or `CARDS_FILE`), serves it at `/cards.json`, and browsers load it before starting the game library
+  (`src/gameLib.js`). Tests use the built-in copy, with the original card names as test-only constants.
 
 ### Adding Tests
 - Model tests → `onitamalib/src/tests/test_models.rs`

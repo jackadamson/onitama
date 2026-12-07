@@ -36,6 +36,14 @@ pub async fn create_room(
     resp
 }
 
+pub struct CardsJson(pub String);
+
+pub async fn cards_file(cards: web::Data<CardsJson>) -> HttpResponse {
+    HttpResponse::Ok()
+        .content_type("application/json")
+        .body(cards.0.clone())
+}
+
 pub struct ServerData {
     pub logger: slog::Logger,
     pub server_addr: Addr<OnitamaServer>,

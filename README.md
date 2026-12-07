@@ -89,3 +89,9 @@ choose Online Multiplayer, and the second player opens the invite link. Set `POR
 Rooms use a 4-digit code. The creator sees it in the waiting dialog; the other player types it into
 "Room code" on the home screen. A phone that is backgrounded or loses its connection rejoins its old
 seat automatically, and dead connections are dropped by the server after about 20 seconds.
+
+## Adding and editing cards
+
+Cards and card sets live in `onitamalib/cards.json` (copy it next to the server to override the built-in
+cards, no rebuild needed). Open `public/card-editor.html` (served at `/card-editor.html`) to edit it by clicking
+tiles. The server validates the file at startup and refuses to start with a message if something is wrong.

@@ -1,6 +1,7 @@
 extern crate console_error_panic_hook;
 pub use messages::*;
 pub use models::*;
+pub use cards::{default_cards_json, load_cards};
 
 mod board;
 mod cards;

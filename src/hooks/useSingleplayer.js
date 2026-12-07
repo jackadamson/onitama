@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useSnackbar } from 'notistack';
-import { SinglePlayerGame } from '../onitamalib';
+import { SinglePlayerGame } from '../gameLib';
 import logger from '../logger';
 import onEvent from '../events';
 import getMeta from '../meta';

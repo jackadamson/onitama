@@ -16,7 +16,8 @@ use actix_web::{web, App, HttpServer};
 use slog::{o, Drain};
 
 use crate::rooms::OnitamaServer;
-use crate::routes::{create_room, event_receive, join_room, ServerData};
+use crate::routes::CardsJson;
+use crate::routes::{cards_file, create_room, event_receive, join_room, ServerData};
 
 #[cfg(feature = "agent")]
 mod agents;
@@ -25,9 +26,28 @@ mod rooms;
 mod routes;
 mod utils;
 
+fn load_cards_file() -> String {
+    let path = env::var("CARDS_FILE").unwrap_or_else(|_| "cards.json".to_string());
+    if !path::Path::new(&path).exists() {
+        info!("No {} found, using the built-in cards", path);
+        return onitamalib::default_cards_json().to_string();
+    }
+    let json = std::fs::read_to_string(&path).unwrap_or_else(|err| {
+        eprintln!("Could not read {}: {}", path, err);
+        std::process::exit(1);
+    });
+    if let Err(err) = onitamalib::load_cards(&json) {
+        eprintln!("Problem in {}: {}", path, err);
+        std::process::exit(1);
+    }
+    info!("Loaded cards from {}", path);
+    json
+}
+
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     pretty_env_logger::init();
+    let cards_json = load_cards_file();
     let server_addr = OnitamaServer::new().start();
     let drain = Mutex::new(slog_json::Json::default(std::io::stdout())).fuse();
     let logger = slog::Logger::root(drain, o!());
@@ -36,6 +56,7 @@ async fn main() -> std::io::Result<()> {
         logger,
     };
     let data = web::Data::new(data);
+    let cards_json = web::Data::new(CardsJson(cards_json));
     let mut built_path = path::Path::new("./build");
     if !built_path.exists() {
         built_path = path::Path::new("../build");
@@ -71,9 +92,11 @@ async fn main() -> std::io::Result<()> {
         let app = App::new()
             // Cache all requests to paths in /static otherwise don't cache
             .wrap_fn(|req, srv| {
+                let is_cards = req.path() == "/cards.json";
                 let is_static = req.path().starts_with("/static") || req.path().ends_with(".wasm");
                 let is_serviceworker = req.path() == "/service-worker.js";
                 let cache_static = match (is_static, is_serviceworker) {
+                    _ if is_cards => CacheControl(vec![CacheDirective::NoStore]).to_string(),
                     (true, _) => CacheControl(vec![
                         CacheDirective::MaxAge(86400),
                         CacheDirective::Public,
@@ -104,6 +127,8 @@ async fn main() -> std::io::Result<()> {
                 }
             })
             .app_data(data.clone())
+            .app_data(cards_json.clone())
+            .route("/cards.json", web::get().to(cards_file))
             .service(factory);
         match built_path.exists() {
             true => app.service(Files::new("/", built_path).index_file("index.html")),

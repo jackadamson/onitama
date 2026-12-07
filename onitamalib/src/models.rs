@@ -86,78 +86,11 @@ pub enum CardDirection {
     Balanced,
 }
 
-#[derive(Eq, PartialEq, Copy, Clone, IntoEnumIterator, Debug, Serialize, Deserialize)]
-pub enum Card {
-    // Base game
-    Tiger,
-    Dragon,
-    Frog,
-    Rabbit,
-    Crab,
-    Elephant,
-    Goose,
-    Rooster,
-    Monkey,
-    Mantis,
-    Horse,
-    Ox,
-    Crane,
-    Boar,
-    Eel,
-    Cobra,
-    // Sensei's Path
-    Fox,
-    Dog,
-    Giraffe,
-    Panda,
-    Bear,
-    Kirin,
-    SeaSnake,
-    Viper,
-    Phoenix,
-    Mouse,
-    Rat,
-    Turtle,
-    Tanuki,
-    Iguana,
-    Sable,
-    Otter,
-    // Promotional Cards
-    Goat,
-    Sheep,
-    Lobster,
-    Steer,
-    Hornet,
-    Centipede,
-    Cat,
-    Serow,
-    Nessie,
-    Butterfly,
-    Moth,
-}
+#[derive(Eq, PartialEq, Copy, Clone, Hash)]
+pub struct Card(pub(crate) u32);
 
-impl fmt::Display for Card {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:?}", self)
-    }
-}
-
-#[derive(Eq, PartialEq, Copy, Clone, Hash, IntoEnumIterator, Debug, Serialize, Deserialize)]
-pub enum CardSet {
-    Base,
-    SenseiPath,
-    PromotionalPack,
-}
-
-impl fmt::Display for CardSet {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            CardSet::Base => write!(f, "Base Game"),
-            CardSet::SenseiPath => write!(f, "Sensei's Path"),
-            CardSet::PromotionalPack => write!(f, "Promotional Cards"),
-        }
-    }
-}
+#[derive(Eq, PartialEq, Copy, Clone, Hash)]
+pub struct CardSet(pub(crate) u32);
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct CardSetDescription {

@@ -18,5 +18,6 @@ rm -rf lan/dist && mkdir -p lan/dist
 cp target/release/onitamaserver lan/dist/
 cp -r build lan/dist/build
 cp lan/serve.sh lan/dist/
+cp onitamalib/cards.json lan/dist/cards.json
 tar -C lan -czf onitama-lan.tar.gz dist
 echo "Built onitama-lan.tar.gz"

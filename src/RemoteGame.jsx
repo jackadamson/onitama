@@ -92,6 +92,7 @@ function RemoteGame({ isAi }) {
         discard={discard}
         lastMove={lastMove}
         connectionStatus={connection}
+        roomCode={isAi ? null : state.roomId}
       />
     </>
   );
