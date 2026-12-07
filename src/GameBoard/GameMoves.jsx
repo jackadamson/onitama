@@ -8,6 +8,9 @@ const useStyles = makeStyles((theme) => ({
   origin: {
     backgroundColor: theme.palette.primary.light,
   },
+  originOpponent: {
+    backgroundColor: theme.palette.error.main,
+  },
   moveCell: ({ cellSize }) => ({
     width: `${cellSize}px`,
     height: `${cellSize}px`,
@@ -34,7 +37,7 @@ const useStyles = makeStyles((theme) => ({
   }),
 }));
 
-function GameMoves({ moves, inverted, direction, cellSize }) {
+function GameMoves({ moves, inverted, direction, cellSize, opponent }) {
   const classes = useStyles({ inverted, cellSize });
   const moveSet = new Set(moves.map(({ x, y }) => `${x},${y}`));
   const indexes = [-2, -1, 0, 1, 2];
@@ -50,7 +53,8 @@ function GameMoves({ moves, inverted, direction, cellSize }) {
                 key={keyed}
                 className={clsx({
                   [classes.moveCell]: true,
-                  [classes.origin]: x === 0 && y === 0,
+                  [classes.origin]: x === 0 && y === 0 && !opponent,
+                  [classes.originOpponent]: x === 0 && y === 0 && opponent,
                   [classes.directionBalanced]: accessible && direction === 'Balanced',
                   [classes.directionLeft]: accessible && direction === 'Left',
                   [classes.directionRight]: accessible && direction === 'Right',
@@ -65,9 +69,11 @@ function GameMoves({ moves, inverted, direction, cellSize }) {
 }
 GameMoves.defaultProps = {
   cellSize: 16,
+  opponent: false,
 };
 GameMoves.propTypes = {
   cellSize: PropTypes.number,
+  opponent: PropTypes.bool,
   inverted: PropTypes.bool.isRequired,
   moves: PropTypes.arrayOf(
     PropTypes.shape({

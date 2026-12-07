@@ -16,6 +16,7 @@ function GameGrid({
   lastMove,
   redOriented,
   dstMoveRankings,
+  card,
 }) {
   return (
     <Paper
@@ -36,6 +37,7 @@ function GameGrid({
               setSrc={setSrc}
               turn={turn}
               move={move}
+              card={card}
               isValid={isMoveValid(x, y)}
               key={`${x}-${y}`}
               lastMove={lastMove}
@@ -48,6 +50,7 @@ function GameGrid({
   );
 }
 GameGrid.defaultProps = {
+  card: null,
   src: null,
   turn: null,
   lastMove: null,
@@ -69,6 +72,9 @@ GameGrid.propTypes = {
     src: PointPropType.isRequired,
   }),
   dstMoveRankings: PropTypes.objectOf(PropTypes.number).isRequired,
+  card: PropTypes.shape({
+    opponentMasterMoves: PropTypes.arrayOf(PointPropType),
+  }),
 };
 
 export default GameGrid;

@@ -92,6 +92,7 @@ function Settings() {
                         <GameCard
                           moves={card.moves}
                           masterMoves={card.masterMoves}
+                          opponentMasterMoves={card.opponentMasterMoves}
                           name={card.card}
                           setCard={() => {}}
                           direction={card.direction}

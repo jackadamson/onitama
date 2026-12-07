@@ -97,3 +97,5 @@ cards, no rebuild needed). Open `public/card-editor.html` (served at `/card-edit
 tiles. The server validates the file at startup and refuses to start with a message if something is wrong.
 
 A card may have an optional `master_moves` list. When present, the Master (king) uses it and Students use `moves`.
+
+A card may also have `opponent_master_moves`: offsets (from the card holder's side) to move the opponent's Master. That piece cannot land on its owner's pieces, may capture the holder's pieces, and if it captures the holder's Master or lands on the holder's temple, its owner wins.

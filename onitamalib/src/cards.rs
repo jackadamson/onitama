@@ -27,6 +27,8 @@ struct RawCard {
     moves: Vec<[i8; 2]>,
     #[serde(default)]
     master_moves: Option<Vec<[i8; 2]>>,
+    #[serde(default)]
+    opponent_master_moves: Option<Vec<[i8; 2]>>,
 }
 
 #[derive(Deserialize)]
@@ -47,6 +49,7 @@ struct CardDefinition {
     direction: CardDirection,
     moves: Vec<Point>,
     master_moves: Option<Vec<Point>>,
+    opponent_master_moves: Option<Vec<Point>>,
 }
 
 struct Registry {
@@ -69,8 +72,14 @@ fn is_valid_display_name(name: &str, max_len: usize) -> bool {
         && !name.chars().any(|c| c.is_control())
 }
 
-fn parse_moves(card_name: &str, label: &str, raw_moves: Vec<[i8; 2]>) -> Result<Vec<Point>, String> {
-    if raw_moves.is_empty() || raw_moves.len() > MAX_MOVES_PER_CARD {
+fn parse_moves(
+    card_name: &str,
+    label: &str,
+    raw_moves: Vec<[i8; 2]>,
+    allow_empty: bool,
+) -> Result<Vec<Point>, String> {
+    let too_few = raw_moves.is_empty() && !allow_empty;
+    if too_few || raw_moves.len() > MAX_MOVES_PER_CARD {
         return Err(format!(
             "Card '{}' needs between 1 and {} {}",
             card_name, MAX_MOVES_PER_CARD, label
@@ -125,6 +134,7 @@ impl Registry {
                 direction,
                 moves: raw_moves,
                 master_moves: raw_master_moves,
+                opponent_master_moves: raw_opponent_master_moves,
             } = raw_card;
             if !is_valid_display_name(&name, MAX_CARD_NAME_LEN) {
                 return Err(format!("Card #{} has an invalid name '{}'", index + 1, name));
@@ -136,11 +146,20 @@ impl Registry {
                 .iter()
                 .position(|set| set.id == set_id)
                 .ok_or_else(|| format!("Card '{}' uses unknown set '{}'", name, set_id))?;
-            let moves = parse_moves(&name, "moves", raw_moves)?;
+            let moves = parse_moves(&name, "moves", raw_moves, true)?;
             let master_moves = match raw_master_moves {
-                Some(raw) => Some(parse_moves(&name, "master moves", raw)?),
+                Some(raw) => Some(parse_moves(&name, "master moves", raw, true)?),
                 None => None,
             };
+            let opponent_master_moves = match raw_opponent_master_moves {
+                Some(raw) => Some(parse_moves(&name, "opponent master moves", raw, false)?),
+                None => None,
+            };
+            let master_count = master_moves.as_ref().map_or(0, |m| m.len());
+            let opponent_count = opponent_master_moves.as_ref().map_or(0, |m| m.len());
+            if moves.len() + master_count + opponent_count == 0 {
+                return Err(format!("Card '{}' has no moves at all", name));
+            }
             sets[set_index].cards.push(Card(index as u32));
             cards.push(CardDefinition {
                 name,
@@ -148,6 +167,7 @@ impl Registry {
                 direction,
                 moves,
                 master_moves,
+                opponent_master_moves,
             });
         }
         if cards.len() < 5 {
@@ -193,6 +213,9 @@ impl Card {
     }
     pub fn master_moves(&self) -> Option<Vec<Point>> {
         self.definition().master_moves.clone()
+    }
+    pub fn opponent_master_moves(&self) -> Option<Vec<Point>> {
+        self.definition().opponent_master_moves.clone()
     }
     pub fn moves_for(&self, is_master: bool) -> Vec<Point> {
         let definition = self.definition();
@@ -426,5 +449,30 @@ mod registry_tests {
     fn rejects_too_few_cards() {
         let cards = five_cards()[..4].join(",");
         assert!(Registry::parse(&file_with_cards(&cards)).is_err());
+    }
+
+    #[test]
+    fn opponent_master_card_with_no_master_moves_is_accepted() {
+        let mut cards = five_cards();
+        cards.push(
+            r#"{"name":"Mind","set":"A","direction":"Balanced","moves":[[0,-1]],"master_moves":[],"opponent_master_moves":[[0,1]]}"#
+                .to_string(),
+        );
+        let registry = Registry::parse(&file_with_cards(&cards.join(","))).unwrap();
+        let mind = &registry.cards[5];
+        assert_eq!(mind.master_moves.as_ref().map(|m| m.len()), Some(0));
+        assert_eq!(mind.opponent_master_moves.as_ref().map(|m| m.len()), Some(1));
+    }
+
+    #[test]
+    fn rejects_empty_opponent_master_moves_and_cards_without_any_moves() {
+        for body in [
+            r#"{"name":"X","set":"A","direction":"Balanced","moves":[[0,-1]],"opponent_master_moves":[]}"#,
+            r#"{"name":"X","set":"A","direction":"Balanced","moves":[],"master_moves":[]}"#,
+        ] {
+            let mut cards = five_cards();
+            cards.push(body.to_string());
+            assert!(Registry::parse(&file_with_cards(&cards.join(","))).is_err(), "{}", body);
+        }
     }
 }

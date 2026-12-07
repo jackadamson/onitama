@@ -26,6 +26,7 @@ function GameHand({
           selected={false}
           moves={spare.moves}
           masterMoves={spare.masterMoves}
+          opponentMasterMoves={spare.opponentMasterMoves}
           enabled={enabled}
           canMove={canMove}
           discard={discard}
@@ -33,7 +34,7 @@ function GameHand({
           inverted={!inverted}
         />
       )}
-      {cards.map(({ card: name, moves, masterMoves, direction }) => (
+      {cards.map(({ card: name, moves, masterMoves, opponentMasterMoves, direction }) => (
         <GameCard
           setCard={setCard}
           name={name}
@@ -42,6 +43,7 @@ function GameHand({
           key={name}
           moves={moves}
           masterMoves={masterMoves}
+          opponentMasterMoves={opponentMasterMoves}
           enabled={enabled}
           canMove={canMove}
           discard={discard}
@@ -60,6 +62,12 @@ const CardPropType = PropTypes.shape({
     }),
   ).isRequired,
   masterMoves: PropTypes.arrayOf(
+    PropTypes.shape({
+      x: PropTypes.number.isRequired,
+      y: PropTypes.number.isRequired,
+    }),
+  ),
+  opponentMasterMoves: PropTypes.arrayOf(
     PropTypes.shape({
       x: PropTypes.number.isRequired,
       y: PropTypes.number.isRequired,

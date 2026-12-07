@@ -183,6 +183,8 @@ pub struct CardDescription {
     pub moves: Vec<Point>,
     #[serde(rename = "masterMoves")]
     pub master_moves: Option<Vec<Point>>,
+    #[serde(rename = "opponentMasterMoves")]
+    pub opponent_master_moves: Option<Vec<Point>>,
     pub direction: CardDirection,
 }
 
@@ -190,11 +192,13 @@ impl From<Card> for CardDescription {
     fn from(card: Card) -> Self {
         let moves = card.moves();
         let master_moves = card.master_moves();
+        let opponent_master_moves = card.opponent_master_moves();
         let direction = card.direction();
         CardDescription {
             card,
             moves,
             master_moves,
+            opponent_master_moves,
             direction,
         }
     }

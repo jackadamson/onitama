@@ -125,8 +125,11 @@ cargo clippy --fix --lib --allow-dirty
 ### Adding a New Card or Set
 Cards and sets are data, not code: edit `onitamalib/cards.json` (or use `public/card-editor.html`).
 - `sets`: `{id, name}` entries; `id` is what Settings stores, so don't rename it.
-- `cards`: `{name, set, direction, moves, master_moves?}`; `moves` are `[x, y]` offsets, `y` negative is forward.
-  `moves` apply to Students (pawns); if `master_moves` is present the Master (king) uses those instead.
+- `cards`: `{name, set, direction, moves, master_moves?, opponent_master_moves?}`; `moves` are `[x, y]` offsets, `y` negative is forward.
+  `moves` apply to Students (pawns); if `master_moves` is present the Master (king) uses those instead
+  (an empty list means the Master cannot use the card). `opponent_master_moves` lets the card holder move the
+  OPPONENT's Master by those offsets (holder's perspective): it cannot land on its owner's pieces, it can capture
+  the holder's pieces, capturing the holder's Master or reaching the holder's temple wins for the Master's owner.
 - Validation lives in `onitamalib/src/cards.rs` (`Registry::parse`). The server loads `./cards.json` at startup
   (or `CARDS_FILE`), serves it at `/cards.json`, and browsers load it before starting the game library
   (`src/gameLib.js`). Tests use the built-in copy, with the original card names as test-only constants.

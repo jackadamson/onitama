@@ -89,6 +89,7 @@ function GameBoard({
               inverted={redOriented}
               moves={spare.moves}
               masterMoves={spare.masterMoves}
+              opponentMasterMoves={spare.opponentMasterMoves}
               enabled={false}
               setCard={setCard}
               name={spare.card}
@@ -120,6 +121,7 @@ function GameBoard({
               lastMove={lastMove}
               dstMoveRankings={dstMoveRankings || {}}
               redOriented={redOriented}
+              card={card}
             />
             <GameHand
               setCard={setCard}
@@ -148,6 +150,7 @@ function GameBoard({
               inverted={!redOriented}
               moves={spare.moves}
               masterMoves={spare.masterMoves}
+              opponentMasterMoves={spare.opponentMasterMoves}
               enabled={false}
               setCard={setCard}
               name={spare.card}

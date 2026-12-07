@@ -9,5 +9,6 @@ export const CardPropType = PropTypes.shape({
   card: PropTypes.string.isRequired,
   moves: PropTypes.arrayOf(PointPropType).isRequired,
   masterMoves: PropTypes.arrayOf(PointPropType),
+  opponentMasterMoves: PropTypes.arrayOf(PointPropType),
   direction: PropTypes.string.isRequired,
 });

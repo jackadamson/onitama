@@ -8,8 +8,15 @@ const getMoves = (src, card, turn, grid) => {
   if (!src || !card) {
     return () => false;
   }
-  const isMaster = grid[src.y][src.x].endsWith('King');
-  const moves = isMaster && card.masterMoves ? card.masterMoves : card.moves;
+  const tile = grid[src.y][src.x];
+  const controllingOpponent = !tile.startsWith(turn);
+  const isMaster = tile.endsWith('King');
+  let { moves } = card;
+  if (controllingOpponent) {
+    moves = card.opponentMasterMoves || [];
+  } else if (isMaster && card.masterMoves) {
+    moves = card.masterMoves;
+  }
   const strMoves =
     turn === 'Red'
       ? moves.map(({ x, y }) => `${src.x + x},${src.y + y}`)
