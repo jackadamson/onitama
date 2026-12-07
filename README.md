@@ -109,7 +109,7 @@ for example `Card 'Gale' has an invalid move (9, 9)`.
 | `cards[].master_moves` | Optional. If present, the Master uses these instead of `moves`. An empty list means the Master cannot use the card. |
 | `cards[].opponent_master_moves` | Optional. Offsets, from the card holder's side, for moving **the opponent's** Master. |
 
-The order of `cards` decides nothing about gameplay. At least 5 cards are needed in total. A game uses the
+Cards in a set appear in Settings in file order. At least 5 cards are needed in total. A game uses the
 cards of the sets that are enabled in Settings; if they total fewer than 5 cards, all cards are used.
 
 ### Rules for moving the opponent's Master
@@ -122,6 +122,93 @@ When a card has `opponent_master_moves`, you may pick the opponent's Master as t
 - If it captures **your** Master, or lands on **your** temple square, **its owner wins**.
 - The card is played and swapped with the spare card as usual. If it is your only legal move, you don't have
   to discard.
+
+## Included cards
+
+`onitamalib/cards.json` on this fork's `master` holds **63 cards in 4 sets**. Moves are `(x, y)` offsets as seen by the player holding the card: `x` is to the right and negative `y` is forward. Some cards give the Master (king) a different pattern from the Students (pawns).
+
+### Base Game (16)
+
+| Card | Stamp | Students' moves | Master's moves |
+| --- | --- | --- | --- |
+| Boar | Balanced | (0,-1) (1,0) (-1,0) | same |
+| Crab | Balanced | (0,-1) (-2,0) (2,0) | same |
+| Elephant | Balanced | (1,0) (-1,-1) (1,-1) (-1,0) | same |
+| Dragon | Balanced | (-2,-1) (-1,1) (2,-1) (1,1) | same |
+| Monkey | Balanced | (-1,-1) (1,-1) (-1,1) (1,1) | same |
+| Tiger | Balanced | (0,-2) (0,1) | same |
+| Crane | Balanced | (0,-1) (1,1) (-1,1) | same |
+| Mantis | Balanced | (-1,-1) (1,-1) (0,1) | same |
+| Eel | Left | (1,0) (-1,-1) (-1,1) | same |
+| Cobra | Right | (-1,0) (1,-1) (1,1) | same |
+| Frog | Left | (-2,0) (-1,-1) (1,1) | same |
+| Rabbit | Right | (1,-1) (2,0) (-1,1) | same |
+| Goose | Left | (-1,0) (-1,-1) (1,0) (1,1) | same |
+| Rooster | Right | (1,0) (1,-1) (-1,0) (-1,1) | same |
+| Horse | Left | (0,-1) (-1,0) (0,1) | same |
+| Ox | Right | (0,-1) (1,0) (0,1) | same |
+
+### Sensei's Path (16)
+
+| Card | Stamp | Students' moves | Master's moves |
+| --- | --- | --- | --- |
+| Giraffe | Balanced | (-2,-1) (2,-1) (0,1) | same |
+| Kirin | Balanced | (0,2) (1,-2) (-1,-2) | same |
+| Phoenix | Balanced | (-2,0) (-1,-1) (1,-1) (2,0) | same |
+| Turtle | Balanced | (-2,0) (-1,1) (1,1) (2,0) | same |
+| Bear | Left | (1,1) (0,-1) (-1,-1) | same |
+| Panda | Right | (-1,1) (0,-1) (1,-1) | same |
+| Dog | Left | (-1,-1) (-1,0) (-1,1) | same |
+| Fox | Right | (1,-1) (1,0) (1,1) | same |
+| Iguana | Left | (1,1) (0,-1) (-2,-1) | same |
+| Tanuki | Right | (-1,1) (0,-1) (2,-1) | same |
+| Rat | Left | (1,1) (0,-1) (-1,0) | same |
+| Mouse | Right | (-1,1) (0,-1) (1,0) | same |
+| Otter | Left | (2,0) (1,1) (-1,-1) | same |
+| Sable | Right | (-2,0) (-1,1) (1,-1) | same |
+| Viper | Left | (1,1) (0,-1) (-2,0) | same |
+| SeaSnake | Right | (-1,1) (0,-1) (2,0) | same |
+
+### Promotional Cards (17)
+
+| Card | Stamp | Students' moves | Master's moves |
+| --- | --- | --- | --- |
+| Sheep | Left | (1,0) (0,1) (-1,-1) | same |
+| Goat | Right | (-1,0) (0,1) (1,-1) | same |
+| Lobster | Balanced | (-1,-1) (-1,2) (1,-1) (1,2) | same |
+| Steer | Balanced | (1,0) (-1,1) (1,1) (-1,0) | same |
+| Centipede | Left | (-1,0) (0,-1) (2,2) | same |
+| Hornet | Right | (-2,2) (0,-1) (1,0) | same |
+| Serow | Left | (-2,0) (0,-1) (0,2) (1,0) | same |
+| Cat | Right | (-1,0) (0,-1) (0,2) (2,0) | same |
+| Nessie | Balanced | (-2,-1) (2,0) (-1,1) (1,1) | same |
+| Butterfly | Balanced | (-2,-1) (2,-1) (0,1) | same |
+| Moth | Balanced | (-2,1) (2,1) (0,-1) | same |
+| Whale | Balanced | (0,-1) (0,1) (-2,0) (2,0) | same |
+| Cricket | Balanced | (-2,0) (2,0) (0,2) | same |
+| Sasori | Balanced | (-2,0) (2,0) | (-1,-2) (1,-2) |
+| Doe | Balanced | (-2,0) (2,0) | (0,-1) |
+| Stag | Balanced | (0,-1) | (-2,-2) (2,-2) |
+| Kumo | Balanced | (-1,-1) (1,-1) | (-2,0) (2,0) |
+
+### Original JP (14)
+
+| Card | Stamp | Students' moves | Master's moves |
+| --- | --- | --- | --- |
+| Boar (JP) | Balanced | (0,-1) (0,1) | same |
+| Dog (JP) | Balanced | (-1,-1) (-1,0) (-1,1) | same |
+| Dragon (JP) | Balanced | (-1,-1) (-1,0) (1,0) (1,-1) | same |
+| Frog (JP) | Balanced | (0,-1) | (-2,-1) (2,-1) |
+| Ostrich (JP) | Balanced | (-2,-2) (2,-2) | (0,-1) |
+| Horse (JP) | Balanced | (-1,-1) (0,-1) (1,-1) | same |
+| Monkey (JP) | Balanced | (1,-1) (1,0) (1,1) | same |
+| Mouse (JP) | Balanced | (-2,0) (0,-1) (2,0) | same |
+| Ox (JP) | Balanced | (-1,0) (0,-1) (1,0) | same |
+| Rabbit (JP) | Balanced | (-1,-1) (1,-1) (0,1) | same |
+| Rooster (JP) | Balanced | (-1,1) (-1,0) (1,0) (1,-1) | same |
+| Sheep (JP) | Balanced | (-1,-1) (-1,1) (1,1) (1,-1) | same |
+| Snake (JP) | Balanced | (-1,1) (0,-1) (1,1) | same |
+| Tiger (JP) | Balanced | (0,-2) | same |
 
 ## Building from source
 
