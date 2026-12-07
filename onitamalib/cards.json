@@ -1,7 +1,8 @@
 {"sets":[
   {"id":"Base","name":"Base Game"},
   {"id":"SenseiPath","name":"Sensei's Path"},
-  {"id":"PromotionalPack","name":"Promotional Cards"}
+  {"id":"PromotionalPack","name":"Promotional Cards"},
+  {"id":"OriginalJP","name":"Original JP"}
 ],
 "cards":[
   {"name":"Boar","set":"Base","direction":"Balanced","moves":[[0,-1],[1,0],[-1,0]]},
@@ -46,5 +47,25 @@
   {"name":"Cat","set":"PromotionalPack","direction":"Right","moves":[[-1,0],[0,-1],[0,2],[2,0]]},
   {"name":"Nessie","set":"PromotionalPack","direction":"Balanced","moves":[[-2,-1],[2,0],[-1,1],[1,1]]},
   {"name":"Butterfly","set":"PromotionalPack","direction":"Balanced","moves":[[-2,-1],[2,-1],[0,1]]},
-  {"name":"Moth","set":"PromotionalPack","direction":"Balanced","moves":[[-2,1],[2,1],[0,-1]]}
+  {"name":"Moth","set":"PromotionalPack","direction":"Balanced","moves":[[-2,1],[2,1],[0,-1]]},
+  {"name":"Whale","set":"PromotionalPack","direction":"Balanced","moves":[[0,-1],[0,1],[-2,0],[2,0]]},
+  {"name":"Cricket","set":"PromotionalPack","direction":"Balanced","moves":[[-2,0],[2,0],[0,2]]},
+  {"name":"Boar (JP)","set":"OriginalJP","direction":"Balanced","moves":[[0,-1],[0,1]]},
+  {"name":"Dog (JP)","set":"OriginalJP","direction":"Balanced","moves":[[-1,-1],[-1,0],[-1,1]]},
+  {"name":"Dragon (JP)","set":"OriginalJP","direction":"Balanced","moves":[[-1,-1],[-1,0],[1,0],[1,-1]]},
+  {"name":"Sasori","set":"PromotionalPack","direction":"Balanced","moves":[[-2,0],[2,0]],"master_moves":[[-1,-2],[1,-2]]},
+  {"name":"Doe","set":"PromotionalPack","direction":"Balanced","moves":[[-2,0],[2,0]],"master_moves":[[0,-1]]},
+  {"name":"Stag","set":"PromotionalPack","direction":"Balanced","moves":[[0,-1]],"master_moves":[[-2,-2],[2,-2]]},
+  {"name":"Kumo","set":"PromotionalPack","direction":"Balanced","moves":[[-1,-1],[1,-1]],"master_moves":[[-2,0],[2,0]]},
+  {"name":"Frog (JP)","set":"OriginalJP","direction":"Balanced","moves":[[0,-1]],"master_moves":[[-2,-1],[2,-1]]},
+  {"name":"Ostrich (JP)","set":"OriginalJP","direction":"Balanced","moves":[[-2,-2],[2,-2]],"master_moves":[[0,-1]]},
+  {"name":"Horse (JP)","set":"OriginalJP","direction":"Balanced","moves":[[-1,-1],[0,-1],[1,-1]]},
+  {"name":"Monkey (JP)","set":"OriginalJP","direction":"Balanced","moves":[[1,-1],[1,0],[1,1]]},
+  {"name":"Mouse (JP)","set":"OriginalJP","direction":"Balanced","moves":[[-2,0],[0,-1],[2,0]]},
+  {"name":"Ox (JP)","set":"OriginalJP","direction":"Balanced","moves":[[-1,0],[0,-1],[1,0]]},
+  {"name":"Rabbit (JP)","set":"OriginalJP","direction":"Balanced","moves":[[-1,-1],[1,-1],[0,1]]},
+  {"name":"Rooster (JP)","set":"OriginalJP","direction":"Balanced","moves":[[-1,1],[-1,0],[1,0],[1,-1]]},
+  {"name":"Sheep (JP)","set":"OriginalJP","direction":"Balanced","moves":[[-1,-1],[-1,1],[1,1],[1,-1]]},
+  {"name":"Snake (JP)","set":"OriginalJP","direction":"Balanced","moves":[[-1,1],[0,-1],[1,1]]},
+  {"name":"Tiger (JP)","set":"OriginalJP","direction":"Balanced","moves":[[0,-2]]}
 ]}
