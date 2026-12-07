@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
 use actix::{Actor, ActorContext, Addr, AsyncContext, Context, Handler, StreamHandler};
 use actix_web_actors::ws;
@@ -6,12 +7,12 @@ use rand::prelude::*;
 use serde_cbor::ser;
 use tokio::task::JoinHandle;
 use tokio::time;
-use uuid::Uuid;
 
 use onitamalib::{GameMessage, GameState, Move, Player};
 
 use crate::messages::{
-    AddressedGameMessage, CloseRoom, CreateRoom, JoinRoom, JoinedRoom, LeftRoom, SocketGameMessage,
+    AddressedGameMessage, CloseRoom, CreateRoom, Evict, JoinRoom, JoinedRoom, LeftRoom,
+    SocketGameMessage,
 };
 
 /// Socket
@@ -19,17 +20,29 @@ use crate::messages::{
 pub struct RoomWs {
     room: Option<Addr<OnitamaRoom>>,
     server: Addr<OnitamaServer>,
-    room_key: Option<Uuid>,
+    room_key: Option<String>,
     id: String,
+    token: Option<String>,
+    last_heartbeat: Instant,
 }
 
+const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(5);
+const HEARTBEAT_TIMEOUT: Duration = Duration::from_secs(20);
+
 impl RoomWs {
-    pub fn new(server: Addr<OnitamaServer>, room_key: Option<Uuid>, id: String) -> RoomWs {
+    pub fn new(
+        server: Addr<OnitamaServer>,
+        room_key: Option<String>,
+        id: String,
+        token: Option<String>,
+    ) -> RoomWs {
         RoomWs {
             room: None,
             server,
             room_key,
             id,
+            token,
+            last_heartbeat: Instant::now(),
         }
     }
 }
@@ -37,22 +50,51 @@ impl RoomWs {
 impl Actor for RoomWs {
     type Context = ws::WebsocketContext<Self>;
     fn started(&mut self, ctx: &mut Self::Context) {
+        ctx.run_interval(HEARTBEAT_INTERVAL, |act, ctx| {
+            if act.last_heartbeat.elapsed() > HEARTBEAT_TIMEOUT {
+                info!("Dropping unresponsive connection: {}", act.id);
+                ctx.stop();
+            } else {
+                ctx.ping(b"");
+            }
+        });
         let addr = ctx.address();
-        match self.room_key {
+        let token = self.token.clone();
+        match self.room_key.clone() {
             None => {
-                let msg = CreateRoom(addr);
+                let msg = CreateRoom { addr, token };
                 self.server.do_send(msg);
             }
             Some(room_key) => {
-                let msg = JoinRoom { addr, room_key };
+                let msg = JoinRoom {
+                    addr,
+                    room_key,
+                    token,
+                };
                 self.server.do_send(msg);
             }
         }
+    }
+
+    fn stopped(&mut self, ctx: &mut Self::Context) {
+        if let Some(room) = &self.room {
+            room.do_send(LeftRoom(ctx.address()));
+        }
+    }
+}
+
+impl Handler<Evict> for RoomWs {
+    type Result = ();
+    fn handle(&mut self, _msg: Evict, ctx: &mut Self::Context) {
+        self.room = None;
+        ctx.close(Some(ws::CloseCode::Normal.into()));
+        ctx.stop();
     }
 }
 
 impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for RoomWs {
     fn handle(&mut self, msg: Result<ws::Message, ws::ProtocolError>, ctx: &mut Self::Context) {
+        self.last_heartbeat = Instant::now();
         let data = match msg {
             Ok(ws::Message::Ping(msg)) => {
                 ctx.pong(&msg);
@@ -113,7 +155,7 @@ impl Handler<JoinedRoom> for RoomWs {
             } => {
                 info!("Joined room {} as {:?}: {}", room_key, player, self.id);
                 self.room = Some(addr);
-                self.room_key = Some(room_key);
+                self.room_key = Some(room_key.clone());
                 GameMessage::Initialize {
                     state,
                     room_id: room_key.to_string(),
@@ -142,18 +184,22 @@ pub struct OnitamaRoom {
     game_state: GameState,
     red: Option<Addr<RoomWs>>,
     blue: Option<Addr<RoomWs>>,
-    key: Uuid,
+    key: String,
     requested_rematch: Option<Player>,
+    red_token: Option<String>,
+    blue_token: Option<String>,
     close_room_handle: Option<JoinHandle<()>>,
 }
 
 impl OnitamaRoom {
-    pub fn new() -> OnitamaRoom {
+    pub fn new(key: String) -> OnitamaRoom {
         OnitamaRoom {
             game_state: GameState::new(),
             red: None,
             blue: None,
-            key: Uuid::new_v4(),
+            key,
+            red_token: None,
+            blue_token: None,
             requested_rematch: None,
             close_room_handle: None,
         }
@@ -177,6 +223,31 @@ impl OnitamaRoom {
                 sock.do_send(msg);
             }
         };
+    }
+    fn player_from_token(&self, token: &str) -> Option<Player> {
+        if self.red_token.as_deref() == Some(token) {
+            return Some(Player::Red);
+        }
+        if self.blue_token.as_deref() == Some(token) {
+            return Some(Player::Blue);
+        }
+        None
+    }
+    fn seat_never_filled(&self, player: Player) -> bool {
+        match player {
+            Player::Red => self.red.is_none() && self.red_token.is_none(),
+            Player::Blue => self.blue.is_none() && self.blue_token.is_none(),
+        }
+    }
+    fn seat(&mut self, player: Player, socket: Addr<RoomWs>, token: Option<String>) {
+        let (slot, slot_token) = match player {
+            Player::Red => (&mut self.red, &mut self.red_token),
+            Player::Blue => (&mut self.blue, &mut self.blue_token),
+        };
+        if let Some(old) = slot.replace(socket) {
+            old.do_send(Evict);
+        }
+        *slot_token = token;
     }
     fn player_from_addr(&self, addr: &Addr<RoomWs>) -> Option<Player> {
         if Some(addr) == self.red.as_ref() {
@@ -203,24 +274,34 @@ impl Handler<JoinRoom> for OnitamaRoom {
     type Result = ();
     fn handle(&mut self, msg: JoinRoom, ctx: &mut Self::Context) {
         let socket = msg.addr;
+        let token = msg.token;
+        let reclaimed = token
+            .as_deref()
+            .and_then(|token| self.player_from_token(token));
         let mut waiting = false;
-        let player: Player = match (&self.red, &self.blue) {
-            (None, None) => {
-                waiting = true;
-                let mut rng = thread_rng();
-                match rng.gen() {
-                    true => Player::Red,
-                    false => Player::Blue,
+        let player: Player = match reclaimed {
+            Some(player) => {
+                waiting = self.seat_never_filled(player.invert());
+                player
+            }
+            None => match (&self.red, &self.blue) {
+                (None, None) => {
+                    waiting = true;
+                    let mut rng = thread_rng();
+                    match rng.gen() {
+                        true => Player::Red,
+                        false => Player::Blue,
+                    }
                 }
-            }
-            (Some(_), None) => Player::Blue,
-            (None, Some(_)) => Player::Red,
-            (Some(_), Some(_)) => {
-                let message = "Room is full".to_string();
-                let msg = JoinedRoom::Error { message };
-                socket.do_send(msg);
-                return;
-            }
+                (Some(_), None) => Player::Blue,
+                (None, Some(_)) => Player::Red,
+                (Some(_), Some(_)) => {
+                    let message = "Room is full".to_string();
+                    let msg = JoinedRoom::Error { message };
+                    socket.do_send(msg);
+                    return;
+                }
+            },
         };
         match &self.close_room_handle {
             None => {}
@@ -230,16 +311,9 @@ impl Handler<JoinRoom> for OnitamaRoom {
                 self.close_room_handle = None;
             }
         };
-        match player {
-            Player::Red => {
-                self.red = Some(socket.clone());
-            }
-            Player::Blue => {
-                self.blue = Some(socket.clone());
-            }
-        };
+        self.seat(player, socket.clone(), token);
         let addr = ctx.address();
-        let room_key = self.key;
+        let room_key = self.key.clone();
         let msg = JoinedRoom::Success {
             addr,
             room_key,
@@ -263,6 +337,9 @@ impl Handler<LeftRoom> for OnitamaRoom {
     fn handle(&mut self, msg: LeftRoom, ctx: &mut Self::Context) {
         info!("Player left room: {}", self.key);
         let LeftRoom(addr) = msg;
+        if self.player_from_addr(&addr).is_none() {
+            return;
+        }
         if self.blue.as_ref() == Some(&addr) {
             self.blue = None;
         }
@@ -399,7 +476,7 @@ impl Handler<AddressedGameMessage> for OnitamaRoom {
 /// Server
 ///
 pub struct OnitamaServer {
-    rooms: HashMap<Uuid, Addr<OnitamaRoom>>,
+    rooms: HashMap<String, Addr<OnitamaRoom>>,
 }
 
 impl OnitamaServer {
@@ -412,6 +489,16 @@ impl OnitamaServer {
 
 impl Actor for OnitamaServer {
     type Context = Context<Self>;
+}
+
+impl OnitamaServer {
+    fn new_room_code(&mut self) -> Option<String> {
+        self.rooms.retain(|_, room| room.connected());
+        let mut rng = thread_rng();
+        (0..200)
+            .map(|_| format!("{:04}", rng.gen_range(0..10000)))
+            .find(|code| !self.rooms.contains_key(code))
+    }
 }
 
 impl Handler<JoinRoom> for OnitamaServer {
@@ -447,13 +534,20 @@ impl Handler<CreateRoom> for OnitamaServer {
     type Result = ();
     fn handle(&mut self, msg: CreateRoom, _: &mut Self::Context) {
         println!("Server received create room request");
-        let room = OnitamaRoom::new();
-        let room_key = room.key;
-        let room = room.start();
-        self.rooms.insert(room_key, room.clone());
+        let room_key = match self.new_room_code() {
+            Some(code) => code,
+            None => {
+                let message = "Too many active rooms, try again later".to_string();
+                msg.addr.do_send(SocketGameMessage(GameMessage::Error { message }));
+                return;
+            }
+        };
+        let room = OnitamaRoom::new(room_key.clone()).start();
+        self.rooms.insert(room_key.clone(), room.clone());
         let msg = JoinRoom {
-            addr: msg.0,
+            addr: msg.addr,
             room_key,
+            token: msg.token,
         };
         room.do_send(msg);
     }

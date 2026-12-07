@@ -8,6 +8,24 @@ import onEvent from '../events';
 import getMeta from '../meta';
 import { useAppUpdater } from '../updateManager';
 
+const getClientToken = () => {
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  const fresh = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    const stored = window.localStorage.getItem('onitama-client');
+    if (stored && /^[0-9a-f]{32}$/.test(stored)) {
+      return stored;
+    }
+    window.localStorage.setItem('onitama-client', fresh);
+  } catch (e) {
+    // storage unavailable, token lasts for this page load only
+  }
+  return fresh;
+};
+
+const PROBE_TIMEOUT_MS = 3000;
+
 const useMultiplayer = (roomId, isAi) => {
   const checkUpdate = useAppUpdater();
   const [state, setState] = useState(null);
@@ -28,17 +46,41 @@ const useMultiplayer = (roomId, isAi) => {
       enqueueSnackbar(err, { variant: 'error', persist: false });
       checkUpdate();
     };
-    const roomUrl = `${WEBSOCKET_BASE}${isAi ? 'ai/' : ''}${roomId || ''}`;
+    const roomPath = `${isAi ? 'ai/' : ''}${roomId || ''}`;
+    const roomUrl = `${WEBSOCKET_BASE}${roomPath}?client=${getClientToken()}`;
     const sock = new WebSocket(roomUrl);
+    let lastMessageAt = Date.now();
     const keepAlive = setInterval(() => {
-      sock.send('ping');
+      if (sock.readyState === WebSocket.OPEN) {
+        sock.send('ping');
+      }
     }, 30000);
+    let probe = null;
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible' || !roomId || isAi) {
+        return;
+      }
+      if (sock.readyState !== WebSocket.OPEN) {
+        setReconnectVal((current) => !current);
+        return;
+      }
+      const probeStartedAt = Date.now();
+      sock.send('ping');
+      clearTimeout(probe);
+      probe = setTimeout(() => {
+        if (lastMessageAt < probeStartedAt) {
+          setReconnectVal((current) => !current);
+        }
+      }, PROBE_TIMEOUT_MS);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     sock.binaryType = 'arraybuffer';
     const onSend = (data) => {
       sock.send(data);
     };
     const game = new MultiplayerGame(getMeta(), setStateMounted, onError, onSend, onEvent);
     const onMessage = (e) => {
+      lastMessageAt = Date.now();
       if (typeof e.data === 'string') {
         logger.log('Received string', e.data);
       } else {
@@ -57,6 +99,8 @@ const useMultiplayer = (roomId, isAi) => {
     sock.addEventListener('message', onMessage);
     return () => {
       clearInterval(keepAlive);
+      clearTimeout(probe);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       mounted = false;
       sock.close(1000);
     };

@@ -85,3 +85,7 @@ tar xzf onitama-lan.tar.gz && ./dist/serve.sh
 
 The launcher prints the LAN address (for example `http://192.168.1.20:8080`). Both players open it,
 choose Online Multiplayer, and the second player opens the invite link. Set `PORT` to change the port.
+
+Rooms use a 4-digit code. The creator sees it in the waiting dialog; the other player types it into
+"Room code" on the home screen. A phone that is backgrounded or loses its connection rejoins its old
+seat automatically, and dead connections are dropped by the server after about 20 seconds.

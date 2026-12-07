@@ -1,5 +1,4 @@
 use actix::{Addr, Message};
-use uuid::Uuid;
 
 use onitamalib::{GameMessage, GameState, Player};
 
@@ -9,12 +8,20 @@ use crate::rooms::{OnitamaRoom, RoomWs};
 #[rtype(result = "()")]
 pub struct JoinRoom {
     pub addr: Addr<RoomWs>,
-    pub room_key: Uuid,
+    pub room_key: String,
+    pub token: Option<String>,
 }
 
 #[derive(Message)]
 #[rtype(result = "()")]
-pub struct CreateRoom(pub Addr<RoomWs>);
+pub struct CreateRoom {
+    pub addr: Addr<RoomWs>,
+    pub token: Option<String>,
+}
+
+#[derive(Message)]
+#[rtype(result = "()")]
+pub struct Evict;
 
 #[derive(Message)]
 #[rtype(result = "()")]
@@ -25,7 +32,7 @@ pub struct LeftRoom(pub Addr<RoomWs>);
 pub enum JoinedRoom {
     Success {
         addr: Addr<OnitamaRoom>,
-        room_key: Uuid,
+        room_key: String,
         player: Player,
         state: GameState,
         waiting: bool,

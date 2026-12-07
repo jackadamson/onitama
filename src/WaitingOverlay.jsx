@@ -58,6 +58,12 @@ function WaitingOverlay({ state: { connection, roomId, error }, reconnect }) {
       <DialogContent className={classes.content}>
         {!isConnecting && !showReconnect && roomId && (
           <>
+            <Box minWidth="280px" pb={2}>
+              <Typography variant="subtitle1">Room Code</Typography>
+              <Typography variant="h3" style={{ letterSpacing: '0.2em' }}>
+                {roomId}
+              </Typography>
+            </Box>
             <Box minWidth="280px">
               <Typography variant="subtitle1">Invite Link</Typography>
               <Box display="flex" flexDirection="row">
